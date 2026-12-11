@@ -1,36 +1,214 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Events Platform · منصة الفعاليات
 
-## Getting Started
+Multi-tenant SaaS for running events end-to-end: an organizer creates an event, attendees register through a public link and receive a QR ticket by email, the organizing crew (OC) scans tickets at the door (in/out), and the dashboard shows live numbers with CSV export.
 
-First, run the development server:
+منصة SaaS متعددة المستأجرين لإدارة الفعاليات من أولها لآخرها: المنظّم ينشئ فعالية، الحاضر يسجّل من رابط عام ويستلم تذكرة بـ QR على بريده، فريق التنظيم (OC) يمسح التذاكر على الباب دخول وخروج، ولوحة التحكم تعرض الأرقام لحظيًا مع تصدير CSV.
+
+**Read this file fully before writing code · اقرأ الملف ده كامل قبل ما تكتب أي كود.**
+
+---
+
+## 1. Stack · الحزمة التقنية
+
+| Layer · الطبقة | Tech · التقنية | Status · الحالة |
+| --- | --- | --- |
+| Framework | Next.js 16 (App Router + Route Handlers), React 19, TypeScript | Installed · مثبّت |
+| Styling · التنسيق | Tailwind CSS 4 + shadcn/ui + Lucide icons | Installed · مثبّت |
+| Motion · الحركة | GSAP | Installed · مثبّت |
+| Smooth scroll | Lenis | Planned · يُضاف |
+| Database · قاعدة البيانات | Postgres (`DATABASE_URL`) | Connection ready · الاتصال جاهز |
+| ORM + validation | Drizzle + Zod | Planned · يُضاف |
+| QR | `qrcode` (generate) + `react-qr-scanner` (scan) | Planned · يُضاف |
+| Ticket image | `html-to-image` | Planned · يُضاف |
+| Email · البريد | Nodemailer + Gmail SMTP (App Password) | Planned · يُضاف |
+| Hosting · الاستضافة | Vercel (HTTPS required) | Planned · يُضاف |
+
+Nothing is paid: every tool above has a free tier.
+كل الأدوات فوق مجانية — مفيش أي تكلفة.
+
+---
+
+## 2. Setup · تجهيز البيئة
+
+**EN:** Clone into the folder you are already standing in — no `cd` needed afterwards. The folder must be empty.
+
+**AR:** اعمل clone جوه المجلد اللي انت واقف فيه — من غير `cd` بعد كده. المجلد لازم يكون فاضي.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/TheSeifDev/event.git .
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**EN:** Create `.env` in the project root and paste the values you got from the Senior (see section 3). `.env` is gitignored — never commit it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**AR:** اعمل ملف `.env` في جذر المشروع وحط فيه القيم اللي هتاخدها من الـ Senior (قسم 3). الملف `.env` متجاهل في git — ممنوع يترفع.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev      # http://localhost:3000
+npm run build    # production build · بناء الإنتاج
+npm run lint     # eslint
+```
 
-## Learn More
+Requires Node.js 20+ (the team runs v24).
+يحتاج Node.js 20 أو أحدث (الفريق شغال على v24).
 
-To learn more about Next.js, take a look at the following resources:
+> **EN:** The camera scanner only works over HTTPS — test it on the preview URL, never on `localhost`.
+> **AR:** كاميرا المسح مش بتشتغل غير على HTTPS — جرّبها دايمًا على رابط الـ preview مش `localhost`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 3. Environment variables · متغيرات البيئة
 
-## Deploy on Vercel
+| Key · المفتاح | Used for · الاستخدام |
+| --- | --- |
+| `DATABASE_URL` | Direct Postgres connection · اتصال مباشر بقاعدة البيانات |
+| `DATABASE_URL_POOLED` | Pooled connection for serverless · اتصال مُجمّع للـ serverless |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**EN:** Keys only — values come from the Senior, never from this file. Never hardcode a secret in code or commit one.
+**AR:** المفاتيح بس — القيم من الـ Senior، ومش من الملف ده. ممنوع تكتب أي secret في الكود أو ترفعه.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 4. Project structure · بنية المشروع
+
+```
+app/            routes + Route Handlers (app/api/...) · الصفحات ونقاط الـ API
+components/     UI components (components/ui = shadcn) · المكونات
+lib/            shared helpers · أدوات مشتركة
+server/         services · db · auth  (planned · مخطط)
+public/         static assets · ملفات ثابتة
+```
+
+**EN:** Business logic never lives inside a page or a component. Pages call Route Handlers → Route Handlers call `server/services` → services talk to the database. The browser never touches the database.
+
+**AR:** منطق الأعمال ممنوع يكون جوه الصفحة أو المكوّن. الصفحة تنده Route Handler → الـ Handler ينده `server/services` → الخدمات تكلّم قاعدة البيانات. المتصفح عمره ما يوصل لقاعدة البيانات.
+
+---
+
+## 5. Design system · نظام التصميم
+
+### Colors · الألوان
+
+| Token · الاسم | Hex | Use · الاستخدام |
+| --- | --- | --- |
+| Stage navy · أزرق المسرح | `#14163A` | Backgrounds, depth · الخلفيات والعمق |
+| Paper white · أبيض ورقي | `#F7F7FB` | Tickets, light surfaces · التذاكر والأسطح الفاتحة |
+| Curtain red · أحمر الستارة | `#C8243C` | Alerts, decisive actions · التنبيه والإجراءات الحاسمة |
+| Spotlight gold · ذهبي الأضواء | `#E8B23A` | Accents, numbers, details · التمييز والأرقام |
+| Success green · أخضر النجاح | `#2FA36B` | Success states · حالات النجاح |
+
+### Fonts · الخطوط
+
+| Script · النوع | Font | Weights · الأوزان |
+| --- | --- | --- |
+| English / Latin | **Montserrat** | variable 100–900 |
+| Arabic · العربي | **IBM Plex Sans Arabic** | 400 / 500 / 600 / 700 |
+
+**EN:** Both are loaded once in `app/layout.tsx` through `next/font/google` (self-hosted, no Google request at runtime) and wired in `app/globals.css`:
+
+**AR:** الاتنين بيتحمّلوا مرة واحدة في `app/layout.tsx` عن طريق `next/font/google` (self-hosted، مفيش طلب لـ Google وقت التشغيل) ومربوطين في `app/globals.css`:
+
+```css
+--font-sans: var(--font-montserrat), var(--font-plex-arabic), system-ui, sans-serif;
+```
+
+**EN:** Use the `font-sans` utility (or nothing — it is the default). Never hardcode a font family. Latin glyphs render in Montserrat, Arabic glyphs fall through to IBM Plex Sans Arabic automatically.
+
+**AR:** استخدم `font-sans` (أو متستخدمش حاجة — هو الافتراضي). ممنوع تكتب اسم خط بإيدك. الحروف اللاتينية بتطلع Montserrat والعربي بيكمّل IBM Plex Sans Arabic تلقائيًا.
+
+> ⚠️ **EN:** The attached spec document still mentions *Alexandria* for headings — that is outdated. **Montserrat + IBM Plex Sans Arabic** is the approved pair.
+> ⚠️ **AR:** ملف المواصفات المرفق لسه بيقول *Alexandria* للعناوين — ده قديم. المعتمد هو **Montserrat + IBM Plex Sans Arabic**.
+
+### Ticket & motion · التذكرة والحركة
+
+**EN:** The ticket is the hero of the story — it follows the mouse and tears along the perforation line on scroll (GSAP + Lenis). Structure first, motion second. Always respect `prefers-reduced-motion`.
+
+**AR:** التذكرة هي بطلة القصة — بتتبع الماوس وبتنفصل عند خط التقطيع مع التمرير (GSAP + Lenis). ثبّت الهيكل الأول وبعدها الحركة. واحترم دايمًا `prefers-reduced-motion`.
+
+### Door UI · واجهة الباب
+
+**EN:** Scan page and dashboard are built for pressure: very large buttons, and every state shown as color + icon + text together — never color alone.
+
+**AR:** صفحة المسح واللوحة متصممين للاستخدام تحت الضغط: أزرار كبيرة جدًا، وكل حالة بلون + أيقونة + نص مع بعض — مش لون بس.
+
+---
+
+## 6. API · نقاط الـ API
+
+| Method | Path · المسار | What it does · الوظيفة | Owner · المسؤول |
+| --- | --- | --- | --- |
+| POST | `/api/events` | Create event · إنشاء فعالية | Mid 1 |
+| PATCH | `/api/events/:id` | Edit event / close registration · تعديل أو إغلاق التسجيل | Mid 1 |
+| POST | `/api/events/:id/staff` | Assign OC to event · إسناد OC للفعالية | Mid 1 |
+| POST | `/api/e/:slug/register` | Public registration, no account · تسجيل عام بلا حساب | Mid 2 |
+| POST | `/api/events/:id/scan` | Atomic scan `{ token, direction }` · مسح ذري دخول/خروج | Senior |
+| GET | `/api/events/:id/attendees?q=` | Attendee list + search · قائمة الحضور والبحث | Mid 1 |
+| GET | `/api/events/:id/stats` | Live stats, polled every 5s · إحصائيات لحظية | Mid 1 |
+| GET | `/api/events/:id/export` | CSV export · تصدير CSV | Mid 1 |
+
+**EN:** Every handler checks session + role before doing anything, then calls a service. Responses are JSON with clear status codes.
+**AR:** كل نقطة تفحص الجلسة والدور قبل أي عملية، وبعدها تنده الخدمة. الردود JSON بأكواد حالة واضحة.
+
+---
+
+## 7. Database · قاعدة البيانات
+
+| Table · الجدول | Purpose · الغرض |
+| --- | --- |
+| `organizations` | Tenants — root of isolation · المنظّمات، جذر العزل |
+| `members` | Team members + roles per org · الأعضاء وأدوارهم |
+| `events` | Name, public slug, capacity, registration flag · الفعاليات |
+| `event_staff` | OC assigned to specific events only · إسناد الـ OC |
+| `ticket_types` | Types (General / VIP) and quotas · أنواع التذاكر وحصصها |
+| `tickets` | Attendee data, secret token, status · التذاكر |
+| `sessions` | Event sessions (later: per-session check-in) · جلسات الفعالية |
+| `check_ins` | Every in/out scan: time, direction, who scanned · سجل المسح |
+
+Ticket status · حالة التذكرة: `outside` · `inside` · `cancelled`
+Unique constraint · قيد فريد: `(event_id, email)` — one email per event · بريد واحد لكل فعالية
+
+---
+
+## 8. Non-negotiables · قواعد لا تُكسر
+
+1. **Every query filters by `org_id`** — no query without it, ever. RLS on every table. · **كل استعلام يفلتر بـ `org_id`** — مفيش استعلام من غيره خالص، و RLS على كل الجداول.
+2. **Authorization on the server.** The UI is not a security layer. · **الصلاحيات على الخادم** — الواجهة مش طبقة أمان.
+3. **Scan is atomic:** conditional `UPDATE ... WHERE token = $1 AND event_id = $2 AND status = 'outside'` + `INSERT INTO check_ins` in the same transaction. Two simultaneous scans → exactly one succeeds. · **المسح ذري** — مسحان في نفس اللحظة ينجح واحد بس.
+4. **Capacity check is atomic** (`sold < capacity` inside the same update) — no oversell. · **فحص السعة ذري** — مفيش oversell.
+5. **Ticket token:** random, ≥ 128-bit, carries no data inside the URL. · **توكن التذكرة** عشوائي 128-bit على الأقل ومن غير أي بيانات جواه.
+6. **Duplicate email is not an error** — return/resend the existing ticket link. · **البريد المكرر مش خطأ** — يرجّع رابط التذكرة بدل رسالة خطأ.
+7. **Email failure never fails a registration** — the seat stays booked, retry later. · **فشل البريد ممنوع يمنع نجاح التسجيل** — المقعد محجوز والإعادة بعدين.
+8. **Rate limiting** on public registration and login. · **Rate limiting** على التسجيل العام وتسجيل الدخول.
+9. **Secrets in environment variables only.** · **الأسرار في متغيرات البيئة بس.**
+
+---
+
+## 9. Team & review map · الفريق وخريطة المراجعة
+
+| Role · الدور | Track · المسار | Reviews · يراجع | Reviewed by · يُراجع من |
+| --- | --- | --- | --- |
+| Senior | Architecture, DB, auth, atomic scan, security, launch · المعمارية والإطلاق | Mid 1 + Mid 2 + critical path · كل المسار الحرج | — (final merge · الدمج النهائي) |
+| Mid 1 | Events services + admin dashboard + stats/CSV · الفعاليات واللوحة | Junior 2 (scan UI + QA) | Senior |
+| Mid 2 | Registration, tickets, QR, email · التسجيل والتذاكر والبريد | Junior 1 (landing + public pages) | Senior |
+| Junior 1 | Landing page + public UI + motion + SEO · الهبوط والواجهات العامة | — | Mid 2 |
+| Junior 2 | Scan page + full QA · واجهة المسح والـ QA | — | Mid 1 |
+
+**EN:** Only the Senior merges to `main`. No merge without a review — no exceptions.
+**AR:** الـ Senior بس هو اللي يدمج على `main`. مفيش merge من غير review — ولا استثناء.
+
+---
+
+## 10. Workflow · إيقاع العمل
+
+- **Daily standup, 15 min · ستاند أب يومي 15 دقيقة:** what I did / what I'll do / where I'm stuck · عملت إيه، هعمل إيه، محتاج مساعدة في إيه.
+- **Every day ends with a merge + preview deploy · آخر اليوم merge و deploy:** a day that ends without something working is an early alarm · يوم من غير جزء شغال = إنذار مبكر.
+- **One task = one PR, under 400 lines · كل مهمة = PR واحد أقل من 400 سطر.**
+- **One-hour rule · قاعدة الساعة:** blocked for more than an hour → post in the team group immediately · أي عائق فوق ساعة → الجروب فورًا.
+
+---
+
+## 11. Reference · المرجع
+
+- `events-platform-plan.html` — full spec: scenarios, architecture, DB, API, edge cases, security, design system · المواصفات الكاملة.
+- `team-plan.html` — day-by-day task distribution · التوزيع يوم بيوم.
+- `team-messages.html` — the kickoff messages · رسائل البداية.
