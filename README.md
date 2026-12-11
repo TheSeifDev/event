@@ -16,7 +16,7 @@ Multi-tenant SaaS for running events end-to-end: an organizer creates an event, 
 | Styling · التنسيق | Tailwind CSS 4 + shadcn/ui + Lucide icons | Installed · مثبّت |
 | Motion · الحركة | GSAP | Installed · مثبّت |
 | Smooth scroll | Lenis | Planned · يُضاف |
-| Database · قاعدة البيانات | Postgres (`DATABASE_URL`) | Connection ready · الاتصال جاهز |
+| Database · قاعدة البيانات | **Neon** (serverless Postgres) — `DATABASE_URL` | Connected · متصل |
 | ORM + validation | Drizzle + Zod | Planned · يُضاف |
 | QR | `qrcode` (generate) + `react-qr-scanner` (scan) | Planned · يُضاف |
 | Ticket image | `html-to-image` | Planned · يُضاف |
@@ -61,8 +61,8 @@ Requires Node.js 20+ (the team runs v24).
 
 | Key · المفتاح | Used for · الاستخدام |
 | --- | --- |
-| `DATABASE_URL` | Direct Postgres connection · اتصال مباشر بقاعدة البيانات |
-| `DATABASE_URL_POOLED` | Pooled connection for serverless · اتصال مُجمّع للـ serverless |
+| `DATABASE_URL` | Direct Neon Postgres connection (migrations, scripts) · اتصال مباشر بـ Neon (الـ migrations والسكريبتات) |
+| `DATABASE_URL_POOLED` | Pooled Neon connection for the app at runtime · اتصال Neon مُجمّع للتطبيق وقت التشغيل |
 
 **EN:** Keys only — values come from the Senior, never from this file. Never hardcode a secret in code or commit one.
 **AR:** المفاتيح بس — القيم من الـ Senior، ومش من الملف ده. ممنوع تكتب أي secret في الكود أو ترفعه.
@@ -152,6 +152,9 @@ public/         static assets · ملفات ثابتة
 ---
 
 ## 7. Database · قاعدة البيانات
+
+**EN:** The database is **Neon** (serverless Postgres) — not Supabase. RLS is enabled on every table.
+**AR:** قاعدة البيانات **Neon** (Postgres serverless) — مش Supabase. و RLS مفعّل على كل الجداول.
 
 | Table · الجدول | Purpose · الغرض |
 | --- | --- |
