@@ -39,3 +39,14 @@ export interface PaginationMeta {
   total: number;
   totalPages: number;
 }
+
+export interface EventStatsRecord {
+  eventId: string;
+  capacity: number;
+  registered: number;
+  inside: number;
+  outside: number;
+  cancelled: number;
+  remaining: number;
+  attendanceRate: number;
+}

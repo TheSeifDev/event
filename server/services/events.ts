@@ -16,6 +16,7 @@ import type {
   TicketTypeInput,
   UpdateEventInput,
 } from "@/lib/validators/events";
+import { createCsvStream } from "@/lib/csv";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 
 type DbExecutor = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -379,4 +380,89 @@ export async function listAttendees(
       totalPages: Math.max(1, Math.ceil(totalCount / query.limit)),
     },
   };
+}
+
+/** Computes live attendance stats for an event in `orgId` using one aggregate query. */
+export async function getEventStats(orgId: string, eventId: string) {
+  const [row] = await db
+    .select({
+      eventId: events.id,
+      capacity: events.capacity,
+      registered: sql<number>`count(${tickets.id}) filter (where ${tickets.status} <> 'cancelled')::int`,
+      inside: sql<number>`count(${tickets.id}) filter (where ${tickets.status} = 'inside')::int`,
+      outside: sql<number>`count(${tickets.id}) filter (where ${tickets.status} = 'outside')::int`,
+      cancelled: sql<number>`count(${tickets.id}) filter (where ${tickets.status} = 'cancelled')::int`,
+    })
+    .from(events)
+    .leftJoin(
+      tickets,
+      and(eq(tickets.eventId, events.id), eq(tickets.orgId, orgId)),
+    )
+    .where(and(eq(events.id, eventId), eq(events.orgId, orgId)))
+    .groupBy(events.id, events.capacity);
+
+  if (!row) {
+    throw new NotFoundError("Event not found");
+  }
+
+  const registered = Number(row.registered ?? 0);
+  const inside = Number(row.inside ?? 0);
+  const outside = Number(row.outside ?? 0);
+  const cancelled = Number(row.cancelled ?? 0);
+  const remaining = Math.max(0, row.capacity - registered);
+  const attendanceRate =
+    registered > 0 ? Math.round((inside / registered) * 1000) / 10 : 0;
+
+  return {
+    eventId: row.eventId,
+    capacity: row.capacity,
+    registered,
+    inside,
+    outside,
+    cancelled,
+    remaining,
+    attendanceRate,
+  };
+}
+
+/** Builds a streaming UTF-8 BOM CSV export of event attendees scoped to `orgId`. */
+export async function exportEventAttendeesCsv(orgId: string, eventId: string) {
+  const event = await findOrgEvent(db, orgId, eventId);
+  const safeSlug = event.slug.replace(/[^a-zA-Z0-9_-]/g, "") || "event";
+
+  const stream = createCsvStream(
+    ["Name", "Email", "Phone", "Ticket Type", "Status", "Registered At"],
+    (offset, batchSize) =>
+      db
+        .select({
+          attendeeName: tickets.attendeeName,
+          email: tickets.email,
+          phone: tickets.phone,
+          ticketTypeName: ticketTypes.name,
+          status: tickets.status,
+          createdAt: tickets.createdAt,
+        })
+        .from(tickets)
+        .leftJoin(
+          ticketTypes,
+          and(
+            eq(tickets.ticketTypeId, ticketTypes.id),
+            eq(ticketTypes.orgId, orgId),
+          ),
+        )
+        .where(and(eq(tickets.orgId, orgId), eq(tickets.eventId, eventId)))
+        .orderBy(asc(tickets.createdAt))
+        .limit(batchSize)
+        .offset(offset),
+    (row) => [
+      row.attendeeName,
+      row.email,
+      row.phone ?? "",
+      row.ticketTypeName ?? "",
+      row.status,
+      row.createdAt,
+    ],
+  );
+
+  return { filename: `${safeSlug}-attendees.csv`, stream };
 }

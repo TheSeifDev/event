@@ -6,6 +6,7 @@ import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import { EventAttendeesPanel } from "./event-attendees-panel";
 import { EventForm } from "./event-form";
 import { EventStaffPanel } from "./event-staff-panel";
+import { EventStatsPanel } from "./event-stats-panel";
 import type { EventRecord } from "./types";
 
 export function EventManageClient({ eventId }: { eventId: string }) {
@@ -89,6 +90,7 @@ export function EventManageClient({ eventId }: { eventId: string }) {
         </div>
       </div>
 
+      <EventStatsPanel eventId={event.id} eventSlug={event.slug} />
       <EventForm mode="edit" initialEvent={event} onUpdated={setEvent} />
       <EventStaffPanel eventId={event.id} />
       <EventAttendeesPanel eventId={event.id} />
