@@ -73,6 +73,10 @@ export async function getPublicEventBySlug(slug: string) {
  * A duplicate email returns the existing ticket instead of failing.
  */
 export async function registerAttendee(slug: string, input: RegisterAttendeeInput) {
+  // The unique index on (event_id, email) only matches identical strings, so
+  // normalize here too instead of trusting every caller to run the validator.
+  const email = input.email.trim().toLowerCase();
+
   const [event] = await db
     .select()
     .from(events)
@@ -83,7 +87,7 @@ export async function registerAttendee(slug: string, input: RegisterAttendeeInpu
     throw new NotFoundError("Event not found");
   }
 
-  const existing = await findTicketByEmail(db, event.id, input.email);
+  const existing = await findTicketByEmail(db, event.id, email);
   if (existing) {
     return { ticket: existing, event, alreadyRegistered: true };
   }
@@ -123,7 +127,7 @@ export async function registerAttendee(slug: string, input: RegisterAttendeeInpu
             orgId: lockedEvent.orgId,
             eventId: lockedEvent.id,
             attendeeName: input.name,
-            email: input.email,
+            email,
             phone: input.phone,
             token: generateTicketToken(),
             status: "outside",
@@ -137,7 +141,7 @@ export async function registerAttendee(slug: string, input: RegisterAttendeeInpu
         throw error;
       }
 
-      const raced = await findTicketByEmail(tx, lockedEvent.id, input.email);
+      const raced = await findTicketByEmail(tx, lockedEvent.id, email);
       if (raced) {
         return {
           ticket: raced,
