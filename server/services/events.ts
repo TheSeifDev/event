@@ -1,0 +1,281 @@
+import { randomBytes } from "node:crypto";
+import { and, eq, sql } from "drizzle-orm";
+import {
+  db,
+  events,
+  eventStaff,
+  members,
+  ticketTypes,
+  type Database,
+} from "@/server/db";
+import type {
+  AssignStaffInput,
+  CreateEventInput,
+  TicketTypeInput,
+  UpdateEventInput,
+} from "@/lib/validators/events";
+import { ConflictError, NotFoundError, ValidationError } from "./errors";
+
+type DbExecutor = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+function buildEventSlug(name: string): string {
+  const base = name
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+
+  const prefix = base.length > 0 ? base : "event";
+  const suffix = randomBytes(3).toString("hex");
+  return `${prefix}-${suffix}`;
+}
+
+function isPgUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "23505"
+  );
+}
+
+async function findOrgEvent(executor: DbExecutor, orgId: string, eventId: string) {
+  const [event] = await executor
+    .select()
+    .from(events)
+    .where(and(eq(events.id, eventId), eq(events.orgId, orgId)))
+    .limit(1);
+
+  if (!event) {
+    throw new NotFoundError("Event not found");
+  }
+
+  return event;
+}
+
+/** Creates an event scoped to `orgId` with an automatically generated unique slug. */
+export async function createEvent(orgId: string, input: CreateEventInput) {
+  if (input.endsAt && input.endsAt < input.startsAt) {
+    throw new ValidationError("End date must be on or after start date");
+  }
+
+  if (input.ticketTypes?.length) {
+    const totalQuota = input.ticketTypes.reduce((sum, t) => sum + t.quota, 0);
+    if (totalQuota > input.capacity) {
+      throw new ValidationError("Total ticket type quotas cannot exceed event capacity");
+    }
+  }
+
+  return db.transaction(async (tx) => {
+    let createdEvent: typeof events.$inferSelect | undefined;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const [inserted] = await tx
+          .insert(events)
+          .values({
+            orgId,
+            name: input.name,
+            slug: buildEventSlug(input.name),
+            description: input.description ?? null,
+            location: input.location ?? null,
+            startsAt: input.startsAt,
+            endsAt: input.endsAt ?? null,
+            capacity: input.capacity,
+            registrationOpen: input.registrationOpen ?? true,
+          })
+          .returning();
+
+        createdEvent = inserted;
+        break;
+      } catch (error) {
+        if (!isPgUniqueViolation(error) || attempt === 2) {
+          throw error;
+        }
+      }
+    }
+
+    if (!createdEvent) {
+      throw new ConflictError("Could not generate a unique event slug");
+    }
+
+    const createdTicketTypes = input.ticketTypes?.length
+      ? await tx
+          .insert(ticketTypes)
+          .values(
+            input.ticketTypes.map((t) => ({
+              orgId,
+              eventId: createdEvent.id,
+              name: t.name,
+              quota: t.quota,
+            })),
+          )
+          .returning()
+      : [];
+
+    return { event: createdEvent, ticketTypes: createdTicketTypes };
+  });
+}
+
+/** Updates an existing event (including toggling `registrationOpen`) within `orgId`. */
+export async function updateEvent(
+  orgId: string,
+  eventId: string,
+  input: UpdateEventInput,
+) {
+  const existing = await findOrgEvent(db, orgId, eventId);
+
+  const effectiveStartsAt = input.startsAt ?? existing.startsAt;
+  const effectiveEndsAt =
+    input.endsAt !== undefined ? input.endsAt : existing.endsAt;
+
+  if (effectiveEndsAt && effectiveEndsAt < effectiveStartsAt) {
+    throw new ValidationError("End date must be on or after start date");
+  }
+
+  const updatePayload: Partial<typeof events.$inferInsert> = {
+    updatedAt: new Date(),
+  };
+
+  if (input.name !== undefined) updatePayload.name = input.name;
+  if (input.description !== undefined) updatePayload.description = input.description;
+  if (input.location !== undefined) updatePayload.location = input.location;
+  if (input.startsAt !== undefined) updatePayload.startsAt = input.startsAt;
+  if (input.endsAt !== undefined) updatePayload.endsAt = input.endsAt;
+  if (input.capacity !== undefined) updatePayload.capacity = input.capacity;
+  if (input.registrationOpen !== undefined) {
+    updatePayload.registrationOpen = input.registrationOpen;
+  }
+
+  const [updated] = await db
+    .update(events)
+    .set(updatePayload)
+    .where(and(eq(events.id, eventId), eq(events.orgId, orgId)))
+    .returning();
+
+  if (!updated) {
+    throw new NotFoundError("Event not found");
+  }
+
+  return updated;
+}
+
+/** Creates a ticket type for an event owned by `orgId` while enforcing event capacity. */
+export async function createTicketType(
+  orgId: string,
+  eventId: string,
+  input: TicketTypeInput,
+) {
+  return db.transaction(async (tx) => {
+    const event = await findOrgEvent(tx, orgId, eventId);
+
+    const [totals] = await tx
+      .select({
+        allocated: sql<number>`coalesce(sum(${ticketTypes.quota}), 0)::int`,
+      })
+      .from(ticketTypes)
+      .where(and(eq(ticketTypes.orgId, orgId), eq(ticketTypes.eventId, eventId)));
+
+    const allocated = Number(totals?.allocated ?? 0);
+    if (allocated + input.quota > event.capacity) {
+      throw new ValidationError("Total ticket type quotas cannot exceed event capacity");
+    }
+
+    const [created] = await tx
+      .insert(ticketTypes)
+      .values({
+        orgId,
+        eventId,
+        name: input.name,
+        quota: input.quota,
+      })
+      .returning();
+
+    return created;
+  });
+}
+
+/** Assigns an existing org member or creates an OC member in `orgId` and links them to the event. */
+export async function assignStaff(
+  orgId: string,
+  eventId: string,
+  input: AssignStaffInput,
+) {
+  return db.transaction(async (tx) => {
+    await findOrgEvent(tx, orgId, eventId);
+
+    let member: typeof members.$inferSelect | undefined;
+
+    if ("memberId" in input) {
+      const [found] = await tx
+        .select()
+        .from(members)
+        .where(and(eq(members.id, input.memberId), eq(members.orgId, orgId)))
+        .limit(1);
+
+      if (!found) {
+        throw new NotFoundError("Member not found");
+      }
+      member = found;
+    } else {
+      const normalizedEmail = input.email.trim().toLowerCase();
+      const [found] = await tx
+        .select()
+        .from(members)
+        .where(and(eq(members.email, normalizedEmail), eq(members.orgId, orgId)))
+        .limit(1);
+
+      if (found) {
+        member = found;
+      } else {
+        const [created] = await tx
+          .insert(members)
+          .values({
+            orgId,
+            email: normalizedEmail,
+            name: input.name,
+            role: "oc",
+          })
+          .returning();
+        member = created;
+      }
+    }
+
+    const [existingAssignment] = await tx
+      .select()
+      .from(eventStaff)
+      .where(
+        and(
+          eq(eventStaff.orgId, orgId),
+          eq(eventStaff.eventId, eventId),
+          eq(eventStaff.memberId, member.id),
+        ),
+      )
+      .limit(1);
+
+    if (existingAssignment) {
+      throw new ConflictError("Staff member is already assigned to this event");
+    }
+
+    try {
+      const [assignment] = await tx
+        .insert(eventStaff)
+        .values({
+          orgId,
+          eventId,
+          memberId: member.id,
+        })
+        .returning();
+
+      return { assignment, member };
+    } catch (error) {
+      if (isPgUniqueViolation(error)) {
+        throw new ConflictError("Staff member is already assigned to this event");
+      }
+      throw error;
+    }
+  });
+}
