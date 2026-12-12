@@ -36,6 +36,7 @@ export const members = pgTable(
       .references(() => organizations.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     email: text("email").notNull(),
+    passwordHash: text("password_hash"),
     role: memberRoleEnum("role").notNull().default("oc"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -192,3 +193,15 @@ export const checkIns = pgTable(
   },
   (table) => [index("check_ins_org_event_idx").on(table.orgId, table.eventId)],
 );
+
+/**
+ * Fixed-window counters for public endpoints. Shared across serverless
+ * instances, unlike an in-memory limiter that resets on every cold start.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  hits: integer("hits").notNull().default(1),
+});

@@ -33,3 +33,15 @@ export class ConflictError extends ServiceError {
     super(message, 409, "CONFLICT");
   }
 }
+
+export class UnauthorizedError extends ServiceError {
+  constructor(message = "Invalid credentials") {
+    super(message, 401, "UNAUTHORIZED");
+  }
+}
+
+export class RateLimitError extends ServiceError {
+  constructor(message = "Too many requests, please slow down") {
+    super(message, 429, "RATE_LIMITED");
+  }
+}
