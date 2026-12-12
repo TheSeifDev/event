@@ -86,3 +86,15 @@ GET {{baseUrl}}/api/events/{{eventId}}/attendees?q=ahmed&page=1&limit=10
 x-mock-user-id: {{userId}}
 x-mock-org-id: {{orgId}}
 x-mock-role: {{role}}
+
+### 9. Get Live Stats
+GET {{baseUrl}}/api/events/{{eventId}}/stats
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 10. Export Attendees CSV (UTF-8 BOM)
+GET {{baseUrl}}/api/events/{{eventId}}/export
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
