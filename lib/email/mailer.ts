@@ -1,46 +1,97 @@
 ﻿import nodemailer from "nodemailer";
 
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST,
-  port: Number(process.env.EMAIL_PORT || 587),
-  secure: process.env.EMAIL_SECURE === "true",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD,
-  },
-});
-
 interface SendTicketEmailInput {
   to: string;
   attendeeName: string;
   eventName: string;
+  startsAt: Date;
+  location: string | null;
   ticketUrl: string;
+}
+
+const HTML_ESCAPES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/** Attendee-supplied text ends up in the email body — escape it as HTML. */
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character]);
+}
+
+function getTransporter() {
+  const host = process.env.EMAIL_HOST;
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASSWORD;
+
+  if (!host || !user || !pass) {
+    throw new Error(
+      "Email is not configured: EMAIL_HOST, EMAIL_USER and EMAIL_PASSWORD are required.",
+    );
+  }
+
+  return nodemailer.createTransport({
+    host,
+    port: Number(process.env.EMAIL_PORT || 587),
+    secure: process.env.EMAIL_SECURE === "true",
+    auth: { user, pass },
+  });
+}
+
+export function isEmailConfigured(): boolean {
+  return Boolean(
+    process.env.EMAIL_HOST && process.env.EMAIL_USER && process.env.EMAIL_PASSWORD,
+  );
 }
 
 export async function sendTicketEmail({
   to,
   attendeeName,
   eventName,
+  startsAt,
+  location,
   ticketUrl,
 }: SendTicketEmailInput) {
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
-    throw new Error("Email configuration is missing.");
+  if (!/^https?:\/\//i.test(ticketUrl)) {
+    throw new Error("Refusing to send a ticket email with a non-HTTP link.");
   }
 
-  return transporter.sendMail({
+  const safeUrl = escapeHtml(ticketUrl);
+  const when = startsAt.toLocaleString("en-GB", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: process.env.EMAIL_TIMEZONE || "Africa/Cairo",
+  });
+
+  return getTransporter().sendMail({
     from: `"Events Team" <${process.env.EMAIL_USER}>`,
     to,
     subject: `Your ticket for ${eventName}`,
     html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto;">
-        <h2>Hello ${attendeeName},</h2>
-        <p>Your registration for <strong>${eventName}</strong> is confirmed!</p>
-        <p>You can view and download your ticket using the link below:</p>
-        <a href="${ticketUrl}" style="display:inline-block;padding:12px 20px;background:#7c3aed;color:white;text-decoration:none;border-radius:8px;">
-          View My Ticket
-        </a>
-        <p>Thank you for registering!</p>
-        <p>Events Team</p>
+      <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: auto; color: #14163A;">
+        <div style="background:#14163A;color:#ffffff;padding:24px;border-radius:12px 12px 0 0;">
+          <p style="margin:0;color:#E8B23A;font-size:13px;letter-spacing:1px;text-transform:uppercase;">Event Ticket</p>
+          <h2 style="margin:6px 0 0;font-size:22px;">${escapeHtml(eventName)}</h2>
+        </div>
+        <div style="border:1px solid #E4E4EE;border-top:0;padding:24px;border-radius:0 0 12px 12px;background:#F7F7FB;">
+          <p style="margin:0 0 12px;">Hello ${escapeHtml(attendeeName)},</p>
+          <p style="margin:0 0 12px;">Your registration is confirmed.</p>
+          <p style="margin:0 0 4px;"><strong>When:</strong> ${escapeHtml(when)}</p>
+          ${
+            location
+              ? `<p style="margin:0 0 16px;"><strong>Where:</strong> ${escapeHtml(location)}</p>`
+              : `<p style="margin:0 0 16px;"></p>`
+          }
+          <a href="${safeUrl}" style="display:inline-block;padding:12px 20px;background:#E8B23A;color:#14163A;text-decoration:none;border-radius:8px;font-weight:600;">
+            View My Ticket
+          </a>
+          <p style="margin:20px 0 0;font-size:13px;color:#5A5C7A;">
+            Show the QR code on your ticket at the door. If the button does not work, open this link: ${safeUrl}
+          </p>
+        </div>
       </div>
     `,
   });

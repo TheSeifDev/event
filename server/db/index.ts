@@ -23,6 +23,16 @@ export function getDb(): Database {
   return cachedDb;
 }
 
+/** True when Postgres rejected a write because of a unique constraint (SQLSTATE 23505). */
+export function isPgUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "23505"
+  );
+}
+
 export const db: Database = new Proxy({} as Database, {
   get(_target, prop, receiver) {
     return Reflect.get(getDb(), prop, receiver);

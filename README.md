@@ -141,13 +141,17 @@ public/         static assets · ملفات ثابتة
 | PATCH | `/api/events/:id` | Edit event / close registration · تعديل أو إغلاق التسجيل | Mid 1 |
 | POST | `/api/events/:id/staff` | Assign OC to event · إسناد OC للفعالية | Mid 1 |
 | POST | `/api/e/:slug/register` | Public registration, no account · تسجيل عام بلا حساب | Mid 2 |
+| GET | `/api/t/:token` | Public ticket + QR data · التذكرة العامة وبيانات الـ QR | Mid 2 |
 | POST | `/api/events/:id/scan` | Atomic scan `{ token, direction }` · مسح ذري دخول/خروج | Senior |
 | GET | `/api/events/:id/attendees?q=` | Attendee list + search · قائمة الحضور والبحث | Mid 1 |
 | GET | `/api/events/:id/stats` | Live stats, polled every 5s · إحصائيات لحظية | Mid 1 |
 | GET | `/api/events/:id/export` | CSV export · تصدير CSV | Mid 1 |
 
-**EN:** Every handler checks session + role before doing anything, then calls a service. Responses are JSON with clear status codes.
-**AR:** كل نقطة تفحص الجلسة والدور قبل أي عملية، وبعدها تنده الخدمة. الردود JSON بأكواد حالة واضحة.
+**EN:** Every organizer handler checks the session and role before doing anything, then calls a service — an org admin, or a member assigned as staff for that specific event. `/api/e/:slug/register` and `/api/t/:token` stay public: possession of the 64-character ticket token is the only credential. Responses are JSON with clear status codes.
+**AR:** كل نقاط المنظّم تفحص الجلسة والدور قبل أي عملية وبعدها تنده الخدمة — يا أدمن المنظمة، يا عضو مسند له الحدث ده بالذات. `/api/e/:slug/register` و`/api/t/:token` يفضلوا عامّين: امتلاك توكن التذكرة (٦٤ حرف) هو الإثبات الوحيد. الردود JSON بأكواد حالة واضحة.
+
+**EN — QR contract:** the ticket QR encodes the raw token (64 lowercase hex characters), not a URL. The door scanner reads that string and posts it as `{ token, direction }` to `/api/events/:id/scan`. Junior 2: build against this, and reject any payload that is not 64 hex characters before calling the API.
+**AR — عقد الـ QR:** الـ QR بيشفّر التوكن نفسه (٦٤ حرف hex صغير)، مش رابط. الماسح على الباب ياخد النص ده ويبعته `{ token, direction }` على `/api/events/:id/scan`. يا Junior 2: اشتغل على الأساس ده، وارفض أي قيمة مش ٦٤ حرف hex قبل ما تنده الـ API.
 
 ---
 
