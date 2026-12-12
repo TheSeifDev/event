@@ -1,0 +1,25 @@
+import { NextResponse } from "next/server";
+import { getEventStats } from "@/server/services/events";
+import {
+  handleApiError,
+  parseEventId,
+  requireAdmin,
+} from "@/server/http/route-helpers";
+
+export async function GET(
+  req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await requireAdmin(req);
+  if (auth.response) return auth.response;
+
+  const idCheck = await parseEventId(context);
+  if (idCheck.response) return idCheck.response;
+
+  try {
+    const stats = await getEventStats(auth.session.orgId, idCheck.data);
+    return NextResponse.json({ stats }, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

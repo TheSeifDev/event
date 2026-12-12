@@ -1,0 +1,100 @@
+@baseUrl = http://localhost:3000
+@eventId = 00000000-0000-4000-8000-000000000101
+@memberId = 00000000-0000-4000-8000-000000000201
+
+### Local dev mock headers (only active when NODE_ENV != production and ALLOW_DEV_MOCK_SESSION=true)
+@userId = 00000000-0000-4000-8000-000000000001
+@orgId = 00000000-0000-4000-8000-000000000010
+@role = admin
+
+### 1. Create Event (with optional ticketTypes)
+POST {{baseUrl}}/api/events
+Content-Type: application/json
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+{
+  "name": "Cairo Tech Summit 2026",
+  "description": "Annual developer gathering",
+  "location": "Cairo International Convention Center",
+  "startsAt": "2026-12-20T09:00:00.000Z",
+  "endsAt": "2026-12-20T18:00:00.000Z",
+  "capacity": 500,
+  "registrationOpen": true,
+  "ticketTypes": [
+    { "name": "General", "quota": 400 },
+    { "name": "VIP", "quota": 100 }
+  ]
+}
+
+### 2. Update Event (e.g. close registration)
+PATCH {{baseUrl}}/api/events/{{eventId}}
+Content-Type: application/json
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+{
+  "registrationOpen": false,
+  "capacity": 450
+}
+
+### 3. Assign Staff - New OC by email + name
+POST {{baseUrl}}/api/events/{{eventId}}/staff
+Content-Type: application/json
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+{
+  "email": "door.oc@example.com",
+  "name": "Sara Ahmed"
+}
+
+### 4. Assign Staff - Existing member by memberId
+POST {{baseUrl}}/api/events/{{eventId}}/staff
+Content-Type: application/json
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+{
+  "memberId": "{{memberId}}"
+}
+
+### 5. List Events
+GET {{baseUrl}}/api/events
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 6. Get Event Detail
+GET {{baseUrl}}/api/events/{{eventId}}
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 7. List Event Staff
+GET {{baseUrl}}/api/events/{{eventId}}/staff
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 8. Search Attendees
+GET {{baseUrl}}/api/events/{{eventId}}/attendees?q=ahmed&page=1&limit=10
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 9. Get Live Stats
+GET {{baseUrl}}/api/events/{{eventId}}/stats
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 10. Export Attendees CSV (UTF-8 BOM)
+GET {{baseUrl}}/api/events/{{eventId}}/export
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
