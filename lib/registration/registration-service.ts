@@ -64,3 +64,8 @@ export function registerAttendee(
 export function getTicketByToken(token: string): Ticket | undefined {
   return tickets.find((ticket) => ticket.token === token);
 }
+
+export function getTicketByEmail(eventId: string, email: string): Ticket | undefined {
+  const normalizedEmail = email.trim().toLowerCase();
+  return tickets.find((ticket) => ticket.eventId === eventId && ticket.attendee.email === normalizedEmail && ticket.status === "valid");
+}

@@ -24,6 +24,12 @@ function RegistrationForm() {
   const [error, setError] = useState("");
   const [ticketToken, setTicketToken] = useState("");
 
+
+  const [resendEmail, setResendEmail] = useState("");
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+  const [resendError, setResendError] = useState("");
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -57,6 +63,27 @@ function RegistrationForm() {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setResendLoading(true);
+    setResendMessage("");
+    setResendError("");
+    try {
+      const response = await fetch(`/api/e/${slug}/resend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resendEmail }),
+      });
+      const data: { message?: string; error?: string } = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not resend your ticket.");
+      setResendMessage(data.message || "Your ticket email request was received.");
+    } catch (err) {
+      setResendError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setResendLoading(false);
     }
   }
 
@@ -175,6 +202,18 @@ function RegistrationForm() {
             </form>
           )}
         </div>
+        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <h2 className="text-xl font-bold text-slate-900">Already registered?</h2>
+          <p className="mt-2 text-sm text-slate-500">Enter the email address you used to register and we will send your ticket link again.</p>
+          <form onSubmit={handleResend} className="mt-4 space-y-4">
+            <label htmlFor="resendEmail" className="block text-sm font-semibold text-slate-700">Email Address</label>
+            <input id="resendEmail" type="email" value={resendEmail} onChange={(e) => setResendEmail(e.target.value)} placeholder="example@email.com" required className="w-full rounded-xl border border-slate-200 px-4 py-3 text-slate-900 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-100" />
+            {resendMessage && <p className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{resendMessage}</p>}
+            {resendError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{resendError}</p>}
+            <button type="submit" disabled={resendLoading} className="w-full rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60">{resendLoading ? "Sending..." : "Resend Ticket Email"}</button>
+          </form>
+        </section>
+
       </div>
     </main>
   );
