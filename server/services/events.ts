@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import {
   db,
   events,
   eventStaff,
+  isPgUniqueViolation,
   members,
   tickets,
   ticketTypes,
@@ -36,15 +37,6 @@ function buildEventSlug(name: string): string {
   return `${prefix}-${suffix}`;
 }
 
-function isPgUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === "23505"
-  );
-}
-
 async function findOrgEvent(executor: DbExecutor, orgId: string, eventId: string) {
   const [event] = await executor
     .select()
@@ -72,38 +64,39 @@ export async function createEvent(orgId: string, input: CreateEventInput) {
     }
   }
 
-  return db.transaction(async (tx) => {
-    let createdEvent: typeof events.$inferSelect | undefined;
-
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const [inserted] = await tx
-          .insert(events)
-          .values({
-            orgId,
-            name: input.name,
-            slug: buildEventSlug(input.name),
-            description: input.description ?? null,
-            location: input.location ?? null,
-            startsAt: input.startsAt,
-            endsAt: input.endsAt ?? null,
-            capacity: input.capacity,
-            registrationOpen: input.registrationOpen ?? true,
-          })
-          .returning();
-
-        createdEvent = inserted;
-        break;
-      } catch (error) {
-        if (!isPgUniqueViolation(error) || attempt === 2) {
-          throw error;
-        }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await insertEventWithTicketTypes(orgId, input);
+    } catch (error) {
+      // A slug collision aborts the whole transaction, so retry in a fresh one.
+      if (!isPgUniqueViolation(error)) {
+        throw error;
       }
     }
+  }
 
-    if (!createdEvent) {
-      throw new ConflictError("Could not generate a unique event slug");
-    }
+  throw new ConflictError("Could not generate a unique event slug");
+}
+
+async function insertEventWithTicketTypes(
+  orgId: string,
+  input: CreateEventInput,
+) {
+  return db.transaction(async (tx) => {
+    const [createdEvent] = await tx
+      .insert(events)
+      .values({
+        orgId,
+        name: input.name,
+        slug: buildEventSlug(input.name),
+        description: input.description ?? null,
+        location: input.location ?? null,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt ?? null,
+        capacity: input.capacity,
+        registrationOpen: input.registrationOpen ?? true,
+      })
+      .returning();
 
     const createdTicketTypes = input.ticketTypes?.length
       ? await tx
@@ -148,7 +141,20 @@ export async function updateEvent(
   if (input.location !== undefined) updatePayload.location = input.location;
   if (input.startsAt !== undefined) updatePayload.startsAt = input.startsAt;
   if (input.endsAt !== undefined) updatePayload.endsAt = input.endsAt;
-  if (input.capacity !== undefined) updatePayload.capacity = input.capacity;
+  if (input.capacity !== undefined) {
+    const [{ total }] = await db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(tickets)
+      .where(and(eq(tickets.eventId, eventId), ne(tickets.status, "cancelled")));
+
+    if (input.capacity < Number(total ?? 0)) {
+      throw new ValidationError(
+        "Capacity cannot be lower than the number of active tickets",
+      );
+    }
+
+    updatePayload.capacity = input.capacity;
+  }
   if (input.registrationOpen !== undefined) {
     updatePayload.registrationOpen = input.registrationOpen;
   }
@@ -465,4 +471,25 @@ export async function exportEventAttendeesCsv(orgId: string, eventId: string) {
   );
 
   return { filename: `${safeSlug}-attendees.csv`, stream };
+}
+
+/** True when the member is assigned as staff for this event inside `orgId`. */
+export async function isEventStaff(
+  orgId: string,
+  eventId: string,
+  memberId: string,
+): Promise<boolean> {
+  const [assignment] = await db
+    .select({ id: eventStaff.id })
+    .from(eventStaff)
+    .where(
+      and(
+        eq(eventStaff.orgId, orgId),
+        eq(eventStaff.eventId, eventId),
+        eq(eventStaff.memberId, memberId),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(assignment);
 }
