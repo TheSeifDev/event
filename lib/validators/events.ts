@@ -67,7 +67,33 @@ export const assignStaffSchema = z.union([
     .strict(),
 ]);
 
+export const attendeesQuerySchema = z.object({
+  q: z.string().trim().max(100, "Search query is too long").optional().default(""),
+  page: z.coerce.number().int().min(1).max(10_000).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+});
+
+export const eventFormSchema = z
+  .object({
+    name: z.string().trim().min(2, "Event name must be at least 2 characters").max(160),
+    description: z.string().trim().max(2000).optional(),
+    location: z.string().trim().max(240).optional(),
+    startsAt: z.string().min(1, "Start date is required"),
+    endsAt: z.string().optional(),
+    capacity: z.number().int("Capacity must be an integer").min(1, "Capacity must be at least 1").max(1_000_000),
+    registrationOpen: z.boolean(),
+  })
+  .refine(
+    (data) => !data.endsAt || new Date(data.endsAt) >= new Date(data.startsAt),
+    {
+      message: "End date must be on or after start date",
+      path: ["endsAt"],
+    },
+  );
+
+export type EventFormValues = z.infer<typeof eventFormSchema>;
 export type TicketTypeInput = z.infer<typeof ticketTypeInputSchema>;
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type AssignStaffInput = z.infer<typeof assignStaffSchema>;
+export type AttendeesQueryInput = z.infer<typeof attendeesQuerySchema>;

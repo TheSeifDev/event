@@ -62,3 +62,27 @@ x-mock-role: {{role}}
 {
   "memberId": "{{memberId}}"
 }
+
+### 5. List Events
+GET {{baseUrl}}/api/events
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 6. Get Event Detail
+GET {{baseUrl}}/api/events/{{eventId}}
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 7. List Event Staff
+GET {{baseUrl}}/api/events/{{eventId}}/staff
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
+
+### 8. Search Attendees
+GET {{baseUrl}}/api/events/{{eventId}}/attendees?q=ahmed&page=1&limit=10
+x-mock-user-id: {{userId}}
+x-mock-org-id: {{orgId}}
+x-mock-role: {{role}}
