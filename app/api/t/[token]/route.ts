@@ -1,43 +1,44 @@
 ﻿import { NextResponse } from "next/server";
-import { getTicketByToken } from "@/lib/registration/registration-service";
+import { ticketTokenSchema } from "@/lib/validators/registration";
+import { getTicketByToken } from "@/server/services/registration";
+import { handleApiError } from "@/server/http/route-helpers";
 
 export async function GET(
   request: Request,
   context: RouteContext<"/api/t/[token]">,
 ) {
+  const { token } = await context.params;
+
+  const check = ticketTokenSchema.safeParse(token);
+  if (!check.success) {
+    return NextResponse.json(
+      { error: "Invalid ticket token.", code: "VALIDATION_ERROR" },
+      { status: 400 },
+    );
+  }
+
   try {
-    const { token } = await context.params;
-
-    if (!/^[a-f0-9]{64}$/i.test(token)) {
-      return NextResponse.json(
-        { error: "Invalid ticket token." },
-        { status: 400 },
-      );
-    }
-
-    const ticket = getTicketByToken(token);
-
-    if (!ticket || ticket.status !== "valid") {
-      return NextResponse.json(
-        { error: "Ticket not found or no longer valid." },
-        { status: 404 },
-      );
-    }
+    const { ticket, event } = await getTicketByToken(check.data);
 
     return NextResponse.json({
       ticket: {
         id: ticket.id,
-        eventId: ticket.eventId,
-        attendee: ticket.attendee,
-        answers: ticket.answers,
+        attendeeName: ticket.attendeeName,
+        email: ticket.email,
+        phone: ticket.phone,
         status: ticket.status,
         createdAt: ticket.createdAt,
       },
+      event: {
+        id: event.id,
+        name: event.name,
+        slug: event.slug,
+        location: event.location,
+        startsAt: event.startsAt,
+        endsAt: event.endsAt,
+      },
     });
-  } catch {
-    return NextResponse.json(
-      { error: "Could not retrieve ticket." },
-      { status: 500 },
-    );
+  } catch (error) {
+    return handleApiError(error);
   }
 }
