@@ -3,12 +3,36 @@ import { registerAttendeeSchema } from "@/lib/validators/registration";
 import { registerAttendee } from "@/server/services/registration";
 import { isEmailConfigured, sendTicketEmail } from "@/lib/email/mailer";
 import { handleApiError, parseJsonBody } from "@/server/http/route-helpers";
+import {
+  clientIdentifier,
+  consumeRateLimit,
+} from "@/server/services/rate-limit";
 
 export async function POST(
   request: Request,
   context: RouteContext<"/api/e/[slug]/register">,
 ) {
   const { slug } = await context.params;
+
+  // Public endpoint with no session, so the budget is per visitor per event.
+  const limit = await consumeRateLimit(
+    `register:${slug}`,
+    clientIdentifier(request),
+    10,
+    600,
+  );
+  if (!limit.allowed) {
+    return NextResponse.json(
+      {
+        error: "Too many registration attempts, please try again later",
+        code: "RATE_LIMITED",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      },
+    );
+  }
 
   const body = await parseJsonBody(request, registerAttendeeSchema);
   if (body.response) return body.response;

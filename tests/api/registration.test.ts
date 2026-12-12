@@ -12,6 +12,7 @@ const whereQueries: Array<{ sql: string; params: unknown[] }> = [];
 const lockStrengths: string[] = [];
 
 const mockSendTicketEmail = vi.fn();
+const mockConsumeRateLimit = vi.fn();
 
 function makeExecutor() {
   const exec = {
@@ -61,6 +62,12 @@ vi.mock("@/server/db", async () => {
 vi.mock("@/lib/email/mailer", () => ({
   isEmailConfigured: () => true,
   sendTicketEmail: mockSendTicketEmail,
+}));
+
+// The limiter is its own DB table; these tests cover registration, not counting.
+vi.mock("@/server/services/rate-limit", () => ({
+  clientIdentifier: () => "203.0.113.7",
+  consumeRateLimit: mockConsumeRateLimit,
 }));
 
 const { registerAttendee, getTicketByToken } = await import(
@@ -128,6 +135,13 @@ beforeEach(() => {
   whereQueries.length = 0;
   lockStrengths.length = 0;
   mockSendTicketEmail.mockReset();
+  mockConsumeRateLimit.mockReset();
+  mockConsumeRateLimit.mockResolvedValue({
+    allowed: true,
+    hits: 1,
+    limit: 10,
+    retryAfterSeconds: 0,
+  });
 });
 
 describe("registerAttendee", () => {
@@ -281,6 +295,25 @@ describe("POST /api/e/:slug/register", () => {
     );
 
     expect(response.status).toBe(409);
+  });
+
+  it("returns 429 and never touches the database when the visitor is over the limit", async () => {
+    mockConsumeRateLimit.mockResolvedValue({
+      allowed: false,
+      hits: 11,
+      limit: 10,
+      retryAfterSeconds: 42,
+    });
+
+    const response = await registerRoute(
+      jsonRequest("http://localhost/api/e/cairo-summit-abc123/register", attendee),
+      { params: Promise.resolve({ slug: "cairo-summit-abc123" }) },
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("42");
+    expect(selectQueue).toHaveLength(0);
+    expect(insertPayloads).toHaveLength(0);
   });
 });
 
