@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession, type Session } from "@/server/auth/session";
 import { ServiceError } from "@/server/services/errors";
+import { isEventStaff } from "@/server/services/events";
 
 export const uuidParamSchema = z.string().uuid("Invalid resource ID");
 
@@ -24,6 +25,41 @@ export async function requireAdmin(req: Request): Promise<AuthResult> {
     return {
       response: NextResponse.json(
         { error: "Admin role required", code: "FORBIDDEN" },
+        { status: 403 },
+      ),
+    };
+  }
+
+  return { session };
+}
+
+/**
+ * Allows an org admin, or a member assigned as staff for this specific event.
+ * Door staff (OC) need attendee lookup without getting admin-wide access.
+ */
+export async function requireEventAccess(
+  req: Request,
+  eventId: string,
+): Promise<AuthResult> {
+  const session = await getSession(req);
+  if (!session) {
+    return {
+      response: NextResponse.json(
+        { error: "Authentication required", code: "UNAUTHORIZED" },
+        { status: 401 },
+      ),
+    };
+  }
+
+  if (session.role === "admin") {
+    return { session };
+  }
+
+  const assigned = await isEventStaff(session.orgId, eventId, session.userId);
+  if (!assigned) {
+    return {
+      response: NextResponse.json(
+        { error: "You are not assigned to this event", code: "FORBIDDEN" },
         { status: 403 },
       ),
     };
