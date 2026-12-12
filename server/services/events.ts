@@ -1,15 +1,17 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import {
   db,
   events,
   eventStaff,
   members,
+  tickets,
   ticketTypes,
   type Database,
 } from "@/server/db";
 import type {
   AssignStaffInput,
+  AttendeesQueryInput,
   CreateEventInput,
   TicketTypeInput,
   UpdateEventInput,
@@ -278,4 +280,103 @@ export async function assignStaff(
       throw error;
     }
   });
+}
+
+/** Escapes LIKE/ILIKE wildcard characters so user input is matched literally. */
+export function sanitizeLikeInput(raw: string): string {
+  return raw.trim().replace(/[\\%_]/g, "\\$&");
+}
+
+/** Lists all events belonging to `orgId` ordered by start date descending. */
+export async function listEvents(orgId: string) {
+  return db
+    .select()
+    .from(events)
+    .where(eq(events.orgId, orgId))
+    .orderBy(desc(events.startsAt));
+}
+
+/** Fetches a single event and its ticket types within `orgId`. */
+export async function getEventDetail(orgId: string, eventId: string) {
+  const event = await findOrgEvent(db, orgId, eventId);
+  const types = await db
+    .select()
+    .from(ticketTypes)
+    .where(and(eq(ticketTypes.orgId, orgId), eq(ticketTypes.eventId, eventId)))
+    .orderBy(asc(ticketTypes.createdAt));
+
+  return { event, ticketTypes: types };
+}
+
+/** Lists OC/staff members assigned to an event owned by `orgId`. */
+export async function listEventStaff(orgId: string, eventId: string) {
+  await findOrgEvent(db, orgId, eventId);
+
+  return db
+    .select({
+      assignmentId: eventStaff.id,
+      assignedAt: eventStaff.createdAt,
+      memberId: members.id,
+      name: members.name,
+      email: members.email,
+      role: members.role,
+    })
+    .from(eventStaff)
+    .innerJoin(members, and(eq(eventStaff.memberId, members.id), eq(members.orgId, orgId)))
+    .where(and(eq(eventStaff.orgId, orgId), eq(eventStaff.eventId, eventId)))
+    .orderBy(desc(eventStaff.createdAt));
+}
+
+/** Searches attendees by name or phone (ILIKE) with pagination within `orgId`. */
+export async function listAttendees(
+  orgId: string,
+  eventId: string,
+  query: AttendeesQueryInput,
+) {
+  await findOrgEvent(db, orgId, eventId);
+
+  const sanitized = sanitizeLikeInput(query.q ?? "");
+  const baseWhere = and(eq(tickets.orgId, orgId), eq(tickets.eventId, eventId));
+  const whereClause = sanitized
+    ? and(
+        baseWhere,
+        or(
+          ilike(tickets.attendeeName, `%${sanitized}%`),
+          ilike(tickets.phone, `%${sanitized}%`),
+        ),
+      )
+    : baseWhere;
+
+  const [{ total }] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(tickets)
+    .where(whereClause);
+
+  const totalCount = Number(total ?? 0);
+  const items = await db
+    .select({
+      id: tickets.id,
+      eventId: tickets.eventId,
+      ticketTypeId: tickets.ticketTypeId,
+      attendeeName: tickets.attendeeName,
+      email: tickets.email,
+      phone: tickets.phone,
+      status: tickets.status,
+      createdAt: tickets.createdAt,
+    })
+    .from(tickets)
+    .where(whereClause)
+    .orderBy(desc(tickets.createdAt))
+    .limit(query.limit)
+    .offset((query.page - 1) * query.limit);
+
+  return {
+    items,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total: totalCount,
+      totalPages: Math.max(1, Math.ceil(totalCount / query.limit)),
+    },
+  };
 }

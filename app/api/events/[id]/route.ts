@@ -1,12 +1,30 @@
 import { NextResponse } from "next/server";
 import { updateEventSchema } from "@/lib/validators/events";
-import { updateEvent } from "@/server/services/events";
+import { getEventDetail, updateEvent } from "@/server/services/events";
 import {
   handleApiError,
+  parseEventId,
   parseJsonBody,
   requireAdmin,
-  uuidParamSchema,
 } from "@/server/http/route-helpers";
+
+export async function GET(
+  req: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await requireAdmin(req);
+  if (auth.response) return auth.response;
+
+  const idCheck = await parseEventId(context);
+  if (idCheck.response) return idCheck.response;
+
+  try {
+    const detail = await getEventDetail(auth.session.orgId, idCheck.data);
+    return NextResponse.json(detail, { status: 200 });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
 
 export async function PATCH(
   req: Request,
@@ -15,14 +33,8 @@ export async function PATCH(
   const auth = await requireAdmin(req);
   if (auth.response) return auth.response;
 
-  const { id } = await context.params;
-  const idCheck = uuidParamSchema.safeParse(id);
-  if (!idCheck.success) {
-    return NextResponse.json(
-      { error: "Invalid event ID", code: "VALIDATION_ERROR" },
-      { status: 400 },
-    );
-  }
+  const idCheck = await parseEventId(context);
+  if (idCheck.response) return idCheck.response;
 
   const parsed = await parseJsonBody(req, updateEventSchema);
   if (parsed.response) return parsed.response;

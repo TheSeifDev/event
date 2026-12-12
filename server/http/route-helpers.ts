@@ -72,6 +72,46 @@ export async function parseJsonBody<T>(
   return { data: parsed.data };
 }
 
+export async function parseEventId(context: {
+  params: Promise<{ id: string }>;
+}): Promise<ParseResult<string>> {
+  const { id } = await context.params;
+  const check = uuidParamSchema.safeParse(id);
+  if (!check.success) {
+    return {
+      response: NextResponse.json(
+        { error: "Invalid event ID", code: "VALIDATION_ERROR" },
+        { status: 400 },
+      ),
+    };
+  }
+  return { data: check.data };
+}
+
+export function parseQueryParams<T>(
+  req: Request,
+  schema: z.ZodType<T>,
+): ParseResult<T> {
+  const raw = Object.fromEntries(new URL(req.url).searchParams.entries());
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    return {
+      response: NextResponse.json(
+        {
+          error: "Invalid query parameters",
+          code: "VALIDATION_ERROR",
+          issues: parsed.error.issues.map((issue) => ({
+            path: issue.path.join("."),
+            message: issue.message,
+          })),
+        },
+        { status: 400 },
+      ),
+    };
+  }
+  return { data: parsed.data };
+}
+
 export function handleApiError(error: unknown): NextResponse {
   if (error instanceof ServiceError) {
     return NextResponse.json(
