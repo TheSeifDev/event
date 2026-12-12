@@ -39,15 +39,26 @@ git clone https://github.com/TheSeifDev/event.git .
 npm install
 ```
 
-**EN:** Create `.env` in the project root and paste the values you got from the Senior (see section 3). `.env` is gitignored — never commit it.
+**EN:** Create `.env` in the project root and paste the values you got from the Senior (see section 3). `.env.example` lists every key with no secrets. `.env` is gitignored — never commit it.
 
-**AR:** اعمل ملف `.env` في جذر المشروع وحط فيه القيم اللي هتاخدها من الـ Senior (قسم 3). الملف `.env` متجاهل في git — ممنوع يترفع.
+**AR:** اعمل ملف `.env` في جذر المشروع وحط فيه القيم اللي هتاخدها من الـ Senior (قسم 3). ملف `.env.example` فيه كل المفاتيح من غير أي أسرار. الملف `.env` متجاهل في git — ممنوع يترفع.
+
+```bash
+cp .env.example .env        # then fill in the real values · بعدين املا القيم الحقيقية
+npx drizzle-kit migrate     # creates the tables in Neon · ينشئ الجداول في Neon
+npm run seed                # demo org + admin + event · منظمة وأدمن وفعالية للتجربة
+```
 
 ```bash
 npm run dev      # http://localhost:3000
 npm run build    # production build · بناء الإنتاج
 npm run lint     # eslint
+npm test         # vitest
 ```
+
+**EN:** After seeding, sign in at `/login` with the credentials the seed script printed. The dashboard (`/dashboard`) and the door scanner (`/scan/{eventId}`) redirect to `/login` without a session.
+
+**AR:** بعد الـ seed ادخل من `/login` بالبيانات اللي السكرipt طبعها. الـ dashboard (`/dashboard`) وشاشة المسح (`/scan/{eventId}`) بيحولوا على `/login` لو مفيش session.
 
 Requires Node.js 20+ (the team runs v24).
 يحتاج Node.js 20 أو أحدث (الفريق شغال على v24).
@@ -63,6 +74,12 @@ Requires Node.js 20+ (the team runs v24).
 | --- | --- |
 | `DATABASE_URL` | Direct Neon Postgres connection (migrations, scripts) · اتصال مباشر بـ Neon (الـ migrations والسكريبتات) |
 | `DATABASE_URL_POOLED` | Pooled Neon connection for the app at runtime · اتصال Neon مُجمّع للتطبيق وقت التشغيل |
+| `SESSION_SECRET` | Signs the `event_session` cookie; 32+ characters or sign-in fails · يوقّع كوكي الجلسة؛ لازم 32 حرف أو أكتر |
+| `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_SECURE` / `EMAIL_USER` / `EMAIL_PASSWORD` / `EMAIL_FROM` | SMTP for ticket emails. Registration still succeeds if these are missing · SMTP لإيميلات التذاكر، والتسجيل بينجح حتى لو مش مظبوطة |
+| `EMAIL_TIMEZONE` | Timezone used to format event times in the email (default `Africa/Cairo`) · المنطقة الزمنية في الإيميل |
+| `NEXT_PUBLIC_SITE_URL` | Base URL for the ticket link in emails and for Open Graph metadata · الرابط الأساسي للينك التذكرة والـ metadata |
+| `ALLOW_DEV_MOCK_SESSION` | `"true"` locally only: enables the `x-mock-*` headers used by `events.http` · للتطوير المحلي بس |
+| `SEED_ORG_SLUG` / `SEED_ORG_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Used by `npm run seed` only · بيستخدمها سكريبت الـ seed بس |
 
 **EN:** Keys only — values come from the Senior, never from this file. Never hardcode a secret in code or commit one.
 **AR:** المفاتيح بس — القيم من الـ Senior، ومش من الملف ده. ممنوع تكتب أي secret في الكود أو ترفعه.
@@ -137,6 +154,8 @@ public/         static assets · ملفات ثابتة
 
 | Method | Path · المسار | What it does · الوظيفة | Owner · المسؤول |
 | --- | --- | --- | --- |
+| POST | `/api/auth/login` | Sign in, sets the session cookie · تسجيل الدخول وضبط كوكي الجلسة | Senior |
+| POST | `/api/auth/logout` | Clear the session cookie · مسح كوكي الجلسة | Senior |
 | POST | `/api/events` | Create event · إنشاء فعالية | Mid 1 |
 | PATCH | `/api/events/:id` | Edit event / close registration · تعديل أو إغلاق التسجيل | Mid 1 |
 | POST | `/api/events/:id/staff` | Assign OC to event · إسناد OC للفعالية | Mid 1 |
@@ -157,8 +176,8 @@ public/         static assets · ملفات ثابتة
 
 ## 7. Database · قاعدة البيانات
 
-**EN:** The database is **Neon** (serverless Postgres) — not Supabase. RLS is enabled on every table.
-**AR:** قاعدة البيانات **Neon** (Postgres serverless) — مش Supabase. و RLS مفعّل على كل الجداول.
+**EN:** The database is **Neon** (serverless Postgres) — not Supabase. Tenant isolation is enforced in the application layer: every query carries `org_id`, and the session's `org_id` is what gets stamped on inserts. Postgres RLS policies are **not** enabled yet — they need `SET LOCAL app.org_id` inside a transaction per request, which is a separate refactor (Senior decision, tracked in section 9).
+**AR:** قاعدة البيانات **Neon** (Postgres serverless) — مش Supabase. عزل المستأجرين بيتفرض في طبقة التطبيق: كل استعلام فيه `org_id`، والـ `org_id` من الجلسة هو اللي بيتختم على أي insert. سياسات RLS في Postgres **لسه مش مفعّلة** — محتاجة `SET LOCAL app.org_id` جوه transaction لكل request، ودي إعادة هيكلة منفصلة (قرار الـ Senior، متسجّلة في قسم 9).
 
 | Table · الجدول | Purpose · الغرض |
 | --- | --- |
@@ -170,6 +189,7 @@ public/         static assets · ملفات ثابتة
 | `tickets` | Attendee data, secret token, status · التذاكر |
 | `sessions` | Event sessions (later: per-session check-in) · جلسات الفعالية |
 | `check_ins` | Every in/out scan: time, direction, who scanned · سجل المسح |
+| `rate_limits` | Fixed-window counters for the public endpoints (shared across serverless instances) · عدّادات الحدّ المعدل للنقاط العامة |
 
 Ticket status · حالة التذكرة: `outside` · `inside` · `cancelled`
 Unique constraint · قيد فريد: `(event_id, email)` — one email per event · بريد واحد لكل فعالية
