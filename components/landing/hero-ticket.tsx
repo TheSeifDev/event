@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, type CSSProperties } from "react";
 import { useGSAP } from "@gsap/react";
-import { gsap, registerMotion } from "@/lib/motion/register";
+import { gsap, registerMotion, ScrollTrigger } from "@/lib/motion/register";
 import { buildQrPath, SAMPLE_PAYLOAD } from "./qr";
 
 // Each half-width gradient layer paints white everywhere except a 12px
@@ -18,7 +18,15 @@ const STUB_BACKGROUND: CSSProperties = {
     "radial-gradient(circle 12px at 0 0, transparent 11.5px, #ffffff 12px) left top / 50% 100% no-repeat, radial-gradient(circle 12px at 100% 0, transparent 11.5px, #ffffff 12px) right top / 50% 100% no-repeat",
 };
 
-export function HeroTicket() {
+interface HeroTicketProps {
+  /**
+   * Receives the paused tear timeline so a parent can scrub it inside its own
+   * pinned sequence. Without it the tear follows the ticket's own scroll range.
+   */
+  onTear?: (tear: gsap.core.Timeline) => void;
+}
+
+export function HeroTicket({ onTear }: HeroTicketProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const floatRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
@@ -57,14 +65,7 @@ export function HeroTicket() {
 
         // The ticket tears at the perforation while the hero scrolls past,
         // then the stub is scanned at the door.
-        const tear = gsap.timeline({
-          scrollTrigger: {
-            trigger: section,
-            start: "top top",
-            end: "bottom bottom",
-            scrub: 0.4,
-          },
-        });
+        const tear = gsap.timeline();
         tear
           .to(mainRef.current, { yPercent: -10, rotate: -2, ease: "none", duration: 1 }, 0)
           .to(
@@ -85,8 +86,25 @@ export function HeroTicket() {
             0.8
           );
 
+        if (onTear) {
+          onTear(tear);
+          return () => {
+            tear.kill();
+            entrance.kill();
+          };
+        }
+
+        tear.pause();
+        const trigger = ScrollTrigger.create({
+          trigger: section,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.4,
+          animation: tear,
+        });
+
         return () => {
-          tear.scrollTrigger?.kill();
+          trigger.kill();
           tear.kill();
           entrance.kill();
         };
@@ -134,7 +152,7 @@ export function HeroTicket() {
 
       return () => media.revert();
     },
-    { scope: rootRef }
+    { scope: rootRef, dependencies: [onTear] }
   );
 
   return (
