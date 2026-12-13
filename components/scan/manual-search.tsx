@@ -22,9 +22,14 @@ type SearchState = "idle" | "loading" | "ready" | "error";
 interface ManualSearchProps {
   eventId: string;
   onAction: (ticketId: string, direction: ScanDirection) => Promise<void>;
+  trackExit: boolean;
 }
 
-export function ManualSearch({ eventId, onAction }: ManualSearchProps) {
+export function ManualSearch({
+  eventId,
+  onAction,
+  trackExit,
+}: ManualSearchProps) {
   const [query, setQuery] = useState("");
   const [searchState, setSearchState] = useState<SearchState>("idle");
   const [items, setItems] = useState<AttendeeItem[]>([]);
@@ -182,14 +187,16 @@ export function ManualSearch({ eventId, onAction }: ManualSearchProps) {
                       >
                         {pending ? "..." : "IN"}
                       </button>
-                      <button
-                        type="button"
-                        disabled={pendingTicketId !== null}
-                        onClick={() => void handleAction(item.id, "out")}
-                        className="min-h-12 min-w-14 rounded-xl bg-brand-red text-base font-black text-white disabled:opacity-40"
-                      >
-                        {pending ? "..." : "OUT"}
-                      </button>
+                      {trackExit ? (
+                        <button
+                          type="button"
+                          disabled={pendingTicketId !== null}
+                          onClick={() => void handleAction(item.id, "out")}
+                          className="min-h-12 min-w-14 rounded-xl bg-brand-red text-base font-black text-white disabled:opacity-40"
+                        >
+                          {pending ? "..." : "OUT"}
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </li>

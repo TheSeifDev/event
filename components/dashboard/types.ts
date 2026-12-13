@@ -9,6 +9,7 @@ export interface EventRecord {
   endsAt: string | null;
   capacity: number;
   registrationOpen: boolean;
+  trackExit: boolean;
   createdAt: string;
   updatedAt: string;
 }

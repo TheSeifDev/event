@@ -33,6 +33,10 @@ export async function scanTicket(
       throw new NotFoundError("Event not found");
     }
 
+    if (event.trackExit === false && input.direction === "out") {
+      throw new ConflictError("Exit scanning is disabled for this event");
+    }
+
     const ticketMatch = input.token
       ? eq(tickets.token, input.token)
       : eq(tickets.id, input.ticketId as string);

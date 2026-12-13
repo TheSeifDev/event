@@ -42,6 +42,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
       endsAt: toLocalDatetimeInput(initialEvent?.endsAt),
       capacity: initialEvent?.capacity ?? 100,
       registrationOpen: initialEvent?.registrationOpen ?? true,
+      trackExit: initialEvent?.trackExit ?? true,
     },
   });
 
@@ -57,6 +58,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
       endsAt: values.endsAt ? new Date(values.endsAt).toISOString() : null,
       capacity: values.capacity,
       registrationOpen: values.registrationOpen,
+      trackExit: values.trackExit,
     };
 
     try {
@@ -203,6 +205,21 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
                 className="h-4 w-4 accent-[#14163A]"
               />
               <span>فتح التسجيل العام للفعالية</span>
+            </label>
+
+            <label className="sm:col-span-2 flex items-start gap-2.5 text-sm font-medium text-[#14163A]">
+              <input
+                type="checkbox"
+                {...register("trackExit")}
+                className="mt-0.5 h-4 w-4 accent-[#14163A]"
+              />
+              <span>
+                تتبّع الخروج وإعادة الدخول
+                <span className="mt-0.5 block text-xs font-normal text-slate-500">
+                  عند إيقافه تُستخدم كل تذكرة للدخول مرة واحدة فقط، وتُخفى أزرار
+                  الخروج في شاشة المسح.
+                </span>
+              </span>
             </label>
           </div>
 

@@ -56,9 +56,11 @@ async function ScanGate({ params }: { params: Promise<{ eventId: string }> }) {
   }
 
   let eventName: string;
+  let trackExit: boolean;
   try {
     const detail = await getEventDetail(session.orgId, eventId);
     eventName = detail.event.name;
+    trackExit = detail.event.trackExit;
   } catch (error) {
     if (error instanceof NotFoundError) {
       return (
@@ -72,7 +74,13 @@ async function ScanGate({ params }: { params: Promise<{ eventId: string }> }) {
     throw error;
   }
 
-  return <ScanConsole eventId={eventId} eventName={eventName} />;
+  return (
+    <ScanConsole
+      eventId={eventId}
+      eventName={eventName}
+      trackExit={trackExit}
+    />
+  );
 }
 
 function ScanPageMessage({

@@ -17,9 +17,10 @@ import {
 interface ScanConsoleProps {
   eventId: string;
   eventName: string;
+  trackExit: boolean;
 }
 
-export function ScanConsole({ eventId, eventName }: ScanConsoleProps) {
+export function ScanConsole({ eventId, eventName, trackExit }: ScanConsoleProps) {
   const [direction, setDirection] = useState<ScanDirection>("in");
   const [result, setResult] = useState<ScanResultState | null>(null);
 
@@ -74,8 +75,16 @@ export function ScanConsole({ eventId, eventName }: ScanConsoleProps) {
           onToken={handleToken}
           onCameraFailure={handleCameraFailure}
         />
-        <DirectionButtons direction={direction} onChange={setDirection} />
-        <ManualSearch eventId={eventId} onAction={handleManualAction} />
+        <DirectionButtons
+          direction={direction}
+          onChange={setDirection}
+          trackExit={trackExit}
+        />
+        <ManualSearch
+          eventId={eventId}
+          onAction={handleManualAction}
+          trackExit={trackExit}
+        />
       </main>
       {result && <ResultOverlay result={result} onDismiss={dismissResult} />}
     </div>

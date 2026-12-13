@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "track_exit" boolean DEFAULT true NOT NULL;

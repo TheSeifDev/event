@@ -8,6 +8,13 @@
       "when": 1797119604061,
       "tag": "0000_bumpy_wolfsbane",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797139699665,
+      "tag": "0001_living_sunfire",
+      "breakpoints": true
     }
   ]
 }
