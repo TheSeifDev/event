@@ -1,103 +1,68 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
-import { PageHeader } from "@/components/landing/page-header";
+import { ArrowRight } from "lucide-react";
+import { PricingHero } from "@/components/landing/pricing-hero";
 import { CtaBand } from "@/components/landing/cta-band";
+import { StaggerGrid, TiltCard } from "@/components/motion/awwwards";
 
 export const metadata: Metadata = {
   title: "Pricing — Tazkara",
   description:
-    "Tazkara is free while we launch. Create events, email QR tickets and scan at the door without a card.",
+    "Two clear plans — Starter and Pro — plus custom Enterprise offers tailored to your event and door team.",
 };
 
-// TODO(owner): replace the launch card with final plans before paid billing starts.
-const INCLUDED = [
-  "Events with enforced capacity",
-  "Optional ticket types with their own quotas",
-  "Public registration links",
-  "QR tickets emailed to attendees",
-  "Door scanning with staff accounts",
-  "Live check-in stats and CSV export",
+const FAQ = [
+  {
+    number: "01",
+    question: "Can I start without a credit card?",
+    answer:
+      "Yes. Starter is free forever — create your event, share the public link, and scan QR tickets at the door right away.",
+  },
+  {
+    number: "02",
+    question: "How does the custom offer work?",
+    answer:
+      "If you run festivals, university events, or multi-gate venues, reach out on the contact page and we will put together a tailored offer.",
+  },
 ];
 
 export default function PricingPage() {
   return (
     <>
-      <PageHeader
-        eyebrow="Pricing"
-        title="Free while we launch."
-        description="Create events, email tickets and run the door without a card. When paid plans arrive, they will be published here before anything changes."
-      >
-        <Link
-          href="/login"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-gold px-6 font-semibold text-navy transition hover:bg-gold/90"
-        >
-          Create your event
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </PageHeader>
+      <PricingHero />
 
       <section className="bg-paper py-16 md:py-24">
         <div className="mx-auto max-w-6xl px-5 lg:px-8">
-          <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-            <div className="rounded-3xl border border-navy/10 bg-white p-8 shadow-sm">
-              <p className="text-sm font-semibold tracking-widest text-brand-green uppercase">
-                Launch
-              </p>
-              <h2 className="mt-2 text-3xl font-black tracking-tight text-navy">
-                Free
-              </h2>
-              <p className="mt-2 text-navy/60">
-                Everything Tazkara does today, while we are in launch.
-              </p>
-              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                {INCLUDED.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2.5 text-sm font-medium text-navy/75"
-                  >
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-green/15 text-brand-green">
-                      <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href="/login"
-                className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-navy px-6 font-semibold text-white transition hover:bg-navy/90"
-              >
-                Create your first event
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="flex flex-col gap-5">
-              <div className="rounded-2xl border border-navy/10 bg-white p-6">
-                <h2 className="text-lg font-semibold text-navy">
-                  What happens after launch?
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-navy/60">
-                  We will publish plans on this page before asking anyone to
-                  pay. No card is required to run an event during launch.
-                </p>
+          <StaggerGrid className="grid gap-6 md:grid-cols-2">
+            {FAQ.map((item) => (
+              <div key={item.number} data-stagger-item className="h-full">
+                <TiltCard maxTilt={4} className="h-full rounded-2xl">
+                  <div className="flex h-full flex-col justify-between rounded-2xl border border-navy/10 bg-white p-7 shadow-sm transition-shadow hover:shadow-lg hover:shadow-navy/10">
+                    <div>
+                      <p className="font-mono text-xs font-bold text-brand-red">
+                        {item.number}
+                      </p>
+                      <h2 className="mt-2 text-lg font-bold text-navy">
+                        {item.question}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-navy/60">
+                        {item.answer}
+                      </p>
+                    </div>
+                    {item.number === "02" ? (
+                      <Link
+                        href="/contact"
+                        className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-red transition hover:text-brand-red/80"
+                      >
+                        Request a custom offer
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    ) : null}
+                  </div>
+                </TiltCard>
               </div>
-              <div className="rounded-2xl border border-navy/10 bg-white p-6">
-                <h2 className="text-lg font-semibold text-navy">
-                  Need something specific?
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-navy/60">
-                  Tell us about your event and how your team checks guests in.
-                </p>
-                <Link
-                  href="/contact"
-                  className="mt-4 inline-flex text-sm font-semibold text-brand-red transition hover:text-brand-red/80"
-                >
-                  Contact the team
-                </Link>
-              </div>
-            </div>
-          </div>
+            ))}
+          </StaggerGrid>
         </div>
       </section>
 
