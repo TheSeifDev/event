@@ -3,10 +3,11 @@ import { CapabilitiesMarquee } from "@/components/landing/capabilities-marquee";
 import { DoorMoment } from "@/components/landing/door-moment";
 import { Facts } from "@/components/landing/facts";
 import { Hero } from "@/components/landing/hero";
-import { CtaBand } from "@/components/landing/cta-band";
+import { HomeCta } from "@/components/landing/home-cta";
 import { Journey } from "@/components/landing/journey";
 import { Problem } from "@/components/landing/problem";
 import { Teasers } from "@/components/landing/teasers";
+import { ScrollProgress } from "@/components/motion/scroll-progress";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -35,6 +36,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
+      <ScrollProgress />
       <Hero />
       <CapabilitiesMarquee />
       <Problem />
@@ -42,7 +44,7 @@ export default function Home() {
       <Facts />
       <DoorMoment />
       <Teasers />
-      <CtaBand />
+      <HomeCta />
     </>
   );
 }
