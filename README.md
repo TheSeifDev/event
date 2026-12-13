@@ -15,12 +15,12 @@ Multi-tenant SaaS for running events end-to-end: an organizer creates an event, 
 | Framework | Next.js 16 (App Router + Route Handlers), React 19, TypeScript | Installed · مثبّت |
 | Styling · التنسيق | Tailwind CSS 4 + shadcn/ui + Lucide icons | Installed · مثبّت |
 | Motion · الحركة | GSAP | Installed · مثبّت |
-| Smooth scroll | Lenis | Planned · يُضاف |
+| Smooth scroll | Lenis | Installed · مثبّت |
 | Database · قاعدة البيانات | **Neon** (serverless Postgres) — `DATABASE_URL` | Connected · متصل |
-| ORM + validation | Drizzle + Zod | Planned · يُضاف |
-| QR | `qrcode` (generate) + `react-qr-scanner` (scan) | Planned · يُضاف |
-| Ticket image | `html-to-image` | Planned · يُضاف |
-| Email · البريد | Nodemailer + Gmail SMTP (App Password) | Planned · يُضاف |
+| ORM + validation | Drizzle + Zod | Installed · مثبّت |
+| QR | `qrcode` (generate) + `@zxing/browser` (scan) | Installed · مثبّت |
+| Ticket image | `html-to-image` | Installed · مثبّت |
+| Email · البريد | Nodemailer + SMTP | Installed · مثبّت |
 | Hosting · الاستضافة | Vercel (HTTPS required) | Planned · يُضاف |
 
 Nothing is paid: every tool above has a free tier.
@@ -46,7 +46,7 @@ npm install
 ```bash
 cp .env.example .env        # then fill in the real values · بعدين املا القيم الحقيقية
 npx drizzle-kit migrate     # creates the tables in Neon · ينشئ الجداول في Neon
-npm run seed                # demo org + admin + event · منظمة وأدمن وفعالية للتجربة
+npm run seed                # LOCAL DEMO ONLY: org + admin + one event · للتجربة المحلية بس
 ```
 
 ```bash
@@ -63,6 +63,24 @@ npm test         # vitest
 Requires Node.js 20+ (the team runs v24).
 يحتاج Node.js 20 أو أحدث (الفريق شغال على v24).
 
+### Production · الإنتاج
+
+**EN:** Production never runs `npm run seed` (that script invents a demo org, admin and event). Create the real organization and its first admin with the bootstrap script, then build the rest from the dashboard.
+
+1. Point `DATABASE_URL` at the production Neon database and run `npx drizzle-kit migrate`.
+2. Create the org + admin (password: 12+ characters, no defaults):
+   `ADMIN_ORG_NAME="Acme Events" ADMIN_ORG_SLUG=acme-events ADMIN_NAME="Owner" ADMIN_EMAIL=owner@acme.com ADMIN_PASSWORD="..." npm run create-admin`
+3. Deploy to Vercel with `DATABASE_URL` / `DATABASE_URL_POOLED`, `SESSION_SECRET`, `NEXT_PUBLIC_SITE_URL=https://your-domain`, and the `EMAIL_*` values. Leave `ALLOW_DEV_MOCK_SESSION` unset — it is ignored in production builds anyway.
+4. Sign in at `/login`, create the event, assign the OC crew, then share `/e/{slug}` (public registration) and `/scan/{eventId}` (door scanner).
+
+**AR:** الإنتاج عمره ما يشغّل `npm run seed` (السكريبت ده بيصنع منظمة وأدمن وفعالية تجريبية). أنشئ المنظمة الحقيقية وأول أدمن بسكريبت الـ bootstrap، وابني الباقي من الـ dashboard.
+
+1. وجّه `DATABASE_URL` على قاعدة بيانات Neon الخاصة بالإنتاج وشغّل `npx drizzle-kit migrate`.
+2. أنشئ المنظمة والأدمن (كلمة السر 12 حرف على الأقل ومن غير قيم افتراضية):
+   `ADMIN_ORG_NAME="Acme Events" ADMIN_ORG_SLUG=acme-events ADMIN_NAME="Owner" ADMIN_EMAIL=owner@acme.com ADMIN_PASSWORD="..." npm run create-admin`
+3. انشر على Vercel بـ `DATABASE_URL` / `DATABASE_URL_POOLED` و`SESSION_SECRET` و`NEXT_PUBLIC_SITE_URL=https://your-domain` وقيم `EMAIL_*`. سيب `ALLOW_DEV_MOCK_SESSION` غير مضبوط — بيتم تجاهله في بناء الإنتاج أصلًا.
+4. ادخل من `/login`، أنشئ الفعالية، أسند فريق الـ OC، وشارك `/e/{slug}` (تسجيل عام) و`/scan/{eventId}` (شاشة الباب).
+
 > **EN:** The camera scanner only works over HTTPS — test it on the preview URL, never on `localhost`.
 > **AR:** كاميرا المسح مش بتشتغل غير على HTTPS — جرّبها دايمًا على رابط الـ preview مش `localhost`.
 
@@ -78,8 +96,9 @@ Requires Node.js 20+ (the team runs v24).
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_SECURE` / `EMAIL_USER` / `EMAIL_PASSWORD` / `EMAIL_FROM` | SMTP for ticket emails. Registration still succeeds if these are missing · SMTP لإيميلات التذاكر، والتسجيل بينجح حتى لو مش مظبوطة |
 | `EMAIL_TIMEZONE` | Timezone used to format event times in the email (default `Africa/Cairo`) · المنطقة الزمنية في الإيميل |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for the ticket link in emails and for Open Graph metadata · الرابط الأساسي للينك التذكرة والـ metadata |
-| `ALLOW_DEV_MOCK_SESSION` | `"true"` locally only: enables the `x-mock-*` headers used by `events.http` · للتطوير المحلي بس |
-| `SEED_ORG_SLUG` / `SEED_ORG_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Used by `npm run seed` only · بيستخدمها سكريبت الـ seed بس |
+| `ALLOW_DEV_MOCK_SESSION` | `"true"` locally only: enables the `x-mock-*` headers used by `events.http`. Ignored in production · للتطوير المحلي بس وبيتجاهله الإنتاج |
+| `SEED_ORG_SLUG` / `SEED_ORG_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Used by `npm run seed` only (local demo) · بيستخدمها سكريبت الـ seed بس |
+| `ADMIN_ORG_NAME` / `ADMIN_ORG_SLUG` / `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Used by `npm run create-admin` only: production org + first admin, no demo data · إنشاء المنظمة وأول أدمن للإنتاج |
 
 **EN:** Keys only — values come from the Senior, never from this file. Never hardcode a secret in code or commit one.
 **AR:** المفاتيح بس — القيم من الـ Senior، ومش من الملف ده. ممنوع تكتب أي secret في الكود أو ترفعه.
@@ -157,6 +176,7 @@ public/         static assets · ملفات ثابتة
 | POST | `/api/auth/login` | Sign in, sets the session cookie · تسجيل الدخول وضبط كوكي الجلسة | Senior |
 | POST | `/api/auth/logout` | Clear the session cookie · مسح كوكي الجلسة | Senior |
 | POST | `/api/events` | Create event · إنشاء فعالية | Mid 1 |
+| GET | `/api/events` | List events — admins see all, OC sees assigned only · قائمة الفعاليات | Mid 1 |
 | PATCH | `/api/events/:id` | Edit event / close registration · تعديل أو إغلاق التسجيل | Mid 1 |
 | POST | `/api/events/:id/staff` | Assign OC to event · إسناد OC للفعالية | Mid 1 |
 | POST | `/api/e/:slug/register` | Public registration, no account · تسجيل عام بلا حساب | Mid 2 |

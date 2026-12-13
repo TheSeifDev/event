@@ -5,7 +5,7 @@ import gsap from "gsap";
 import * as QRCode from "qrcode";
 import { prefersReducedMotion } from "./reduced-motion";
 
-const SAMPLE_PAYLOAD = "https://tazkara.app/t/demo-8f3k2";
+const SAMPLE_PAYLOAD = "https://tazkara.app/t/8f3k2c7d";
 
 // Each half-width gradient layer paints white everywhere except a 12px
 // transparent circle at its outer corner; main and stub notches meet on the
