@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/landing/page-header";
 import { Features } from "@/components/landing/features";
 import { CtaBand } from "@/components/landing/cta-band";
 import { OrganizerDashboardPreview } from "@/components/landing/organizer-dashboard-preview";
+import { CountUp } from "@/components/motion/count-up";
 import { Magnetic } from "@/components/motion/magnetic";
 import { Reveal } from "@/components/motion/reveal";
 import { SplitHeading } from "@/components/motion/split-heading";
@@ -40,6 +41,33 @@ export default function OrganizersPage() {
             See pricing
           </Link>
         </div>
+
+        <dl className="mt-12 grid max-w-3xl grid-cols-3 gap-4 border-t border-white/10 pt-8">
+          <div>
+            <dt className="text-xs font-semibold tracking-wider text-white/50 uppercase">
+              Capacity enforced
+            </dt>
+            <dd className="mt-1 text-2xl font-black text-gold sm:text-3xl">
+              <CountUp value={100} suffix="%" />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold tracking-wider text-white/50 uppercase">
+              Double scans
+            </dt>
+            <dd className="mt-1 text-2xl font-black text-white sm:text-3xl">
+              0
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold tracking-wider text-white/50 uppercase">
+              Attendee export
+            </dt>
+            <dd className="mt-1 text-2xl font-black text-white sm:text-3xl">
+              1-click CSV
+            </dd>
+          </div>
+        </dl>
       </PageHeader>
 
       <section className="bg-paper py-20 md:py-24">
