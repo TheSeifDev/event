@@ -1,5 +1,5 @@
 import { BarChart3, Building2, ShieldCheck, Users } from "lucide-react";
-import { Reveal } from "./reveal";
+import { Reveal } from "@/components/motion/reveal";
 
 const FEATURES = [
   {
