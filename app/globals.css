@@ -154,13 +154,30 @@
   }
 }
 
+@keyframes scan-result-in {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
 .motion-page-wipe {
   transform-origin: top;
   animation: motion-page-wipe 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.scan-result-in {
+  animation: scan-result-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .motion-page-wipe {
     display: none;
+  }
+
+  .scan-result-in {
+    animation: none;
   }
 }

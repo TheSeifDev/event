@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Flip, gsap, registerMotion } from "@/lib/motion/register";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import type { AttendeeRecord, PaginationMeta } from "./types";
 
@@ -51,6 +52,9 @@ export function EventAttendeesPanel({ eventId }: { eventId: string }) {
   const [error, setError] = useState<string | null>(null);
   const loading = loadedKey !== queryKey;
 
+  const tbodyRef = useRef<HTMLTableSectionElement>(null);
+  const pendingFlip = useRef<ReturnType<typeof Flip.getState> | null>(null);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -79,6 +83,19 @@ export function EventAttendeesPanel({ eventId }: { eventId: string }) {
           return;
         }
 
+        // Snapshot the rows still on screen so the table can animate between
+        // the old and new set instead of swapping them abruptly.
+        const tbody = tbodyRef.current;
+        if (
+          tbody &&
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          registerMotion();
+          pendingFlip.current = Flip.getState(
+            tbody.querySelectorAll("[data-flip-row]")
+          );
+        }
+
         setItems(body.items ?? []);
         if (body.pagination) setPagination(body.pagination);
         setError(null);
@@ -96,6 +113,27 @@ export function EventAttendeesPanel({ eventId }: { eventId: string }) {
     loadAttendees();
     return () => controller.abort();
   }, [eventId, debouncedQuery, page, queryKey]);
+
+  useLayoutEffect(() => {
+    const state = pendingFlip.current;
+    pendingFlip.current = null;
+    if (!state) return;
+
+    const flip = Flip.from(state, {
+      duration: 0.45,
+      ease: "power2.out",
+      onEnter: (entering) =>
+        gsap.from(entering, { y: 12, duration: 0.35, ease: "power2.out" }),
+    });
+
+    return () => {
+      flip.kill();
+      const targets = flip.targets();
+      if (targets.length > 0) {
+        gsap.set(targets, { clearProps: "transform" });
+      }
+    };
+  }, [items]);
 
   return (
     <Card className="bg-white shadow-sm">
@@ -145,9 +183,12 @@ export function EventAttendeesPanel({ eventId }: { eventId: string }) {
           </div>
         )}
 
-        {!loading && !error && items.length > 0 && (
+        {!error && items.length > 0 && (
           <>
-            <div className="overflow-x-auto rounded-lg border">
+            <div
+              className="overflow-x-auto rounded-lg border"
+              aria-busy={loading}
+            >
               <table className="w-full text-left text-sm">
                 <thead className="bg-[#F7F7FB] text-xs uppercase text-slate-600">
                   <tr>
@@ -158,13 +199,20 @@ export function EventAttendeesPanel({ eventId }: { eventId: string }) {
                     <th className="px-3 py-2.5">الحالة</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody ref={tbodyRef} className="divide-y">
                   {items.map((attendee) => {
                     const badge = STATUS_BADGE[attendee.status];
                     const StatusIcon = badge.Icon;
                     return (
-                      <tr key={attendee.id}>
-                        <td className="px-3 py-2.5 font-medium text-[#14163A]">
+                      <tr
+                        key={attendee.id}
+                        data-flip-row
+                        data-flip-id={attendee.id}
+                      >
+                        <td
+                          className="px-3 py-2.5 font-medium text-[#14163A]"
+                          dir="auto"
+                        >
                           {attendee.attendeeName}
                         </td>
                         <td className="px-3 py-2.5 text-slate-600">

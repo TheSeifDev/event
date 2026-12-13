@@ -24,6 +24,7 @@ export function SignOutButton() {
       type="button"
       onClick={handleSignOut}
       disabled={loading}
+      aria-label="تسجيل الخروج"
       className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-white/80 transition hover:bg-white/10 hover:text-white disabled:opacity-60"
     >
       <LogOut className="h-4 w-4" />

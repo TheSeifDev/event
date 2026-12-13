@@ -13,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import type { EventStatsRecord } from "./types";
 
 const POLL_INTERVAL_MS = 5000;
@@ -135,31 +136,39 @@ export function EventStatsPanel({
     ? [
         {
           label: "المسجلون",
-          value: `${stats.registered} / ${stats.capacity}`,
+          content: (
+            <>
+              <AnimatedNumber value={stats.registered} />
+              <span className="text-sm font-semibold text-slate-400">
+                {" / "}
+                {stats.capacity}
+              </span>
+            </>
+          ),
           tone: "text-[#14163A] bg-[#14163A]/10",
           Icon: Users,
         },
         {
           label: "بالداخل",
-          value: String(stats.inside),
+          content: <AnimatedNumber value={stats.inside} />,
           tone: "text-[#2FA36B] bg-[#2FA36B]/15",
           Icon: CheckCircle2,
         },
         {
           label: "بالخارج",
-          value: String(stats.outside),
+          content: <AnimatedNumber value={stats.outside} />,
           tone: "text-[#8a6108] bg-[#E8B23A]/20",
           Icon: Clock,
         },
         {
           label: "المتبقي",
-          value: String(stats.remaining),
+          content: <AnimatedNumber value={stats.remaining} />,
           tone: "text-[#14163A] bg-slate-100",
           Icon: Ticket,
         },
         {
           label: "نسبة الحضور",
-          value: `${stats.attendanceRate}%`,
+          content: <AnimatedNumber value={stats.attendanceRate} suffix="%" />,
           tone: "text-[#2FA36B] bg-[#2FA36B]/15",
           Icon: Percent,
         },
@@ -212,12 +221,14 @@ export function EventStatsPanel({
 
       {stats && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {cards.map(({ label, value, tone, Icon }) => (
+          {cards.map(({ label, content, tone, Icon }) => (
             <Card key={label} size="sm" className="bg-white shadow-sm">
               <CardContent className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-xs text-slate-500">{label}</p>
-                  <p className="mt-1 text-xl font-bold text-[#14163A]">{value}</p>
+                  <p className="mt-1 text-xl font-bold text-[#14163A] tabular-nums">
+                    {content}
+                  </p>
                 </div>
                 <span className={`rounded-lg p-2 ${tone}`}>
                   <Icon className="h-4 w-4" />

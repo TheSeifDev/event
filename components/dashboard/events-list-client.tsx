@@ -151,7 +151,7 @@ export function EventsListClient() {
               <CardHeader>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <CardTitle className="text-lg font-semibold text-[#14163A]">
+                    <CardTitle className="text-lg font-semibold text-[#14163A]" dir="auto">
                       {event.name}
                     </CardTitle>
                     <p className="mt-0.5 font-mono text-xs text-slate-500">
@@ -184,7 +184,7 @@ export function EventsListClient() {
                     السعة: {event.capacity}
                   </span>
                   {event.location && (
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1" dir="auto">
                       <MapPin className="h-3.5 w-3.5 text-slate-500" />
                       {event.location}
                     </span>

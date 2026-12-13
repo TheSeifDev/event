@@ -104,7 +104,7 @@ export function ManualSearch({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name or phone"
           aria-label="Search attendees by name or phone"
-          className="min-h-14 w-full rounded-xl border-2 border-navy/15 bg-paper pr-4 pl-12 text-lg font-medium text-navy placeholder:text-navy/40 focus:border-gold focus:outline-none"
+          className="min-h-14 w-full rounded-xl border-2 border-navy/15 bg-paper pr-4 pl-12 text-lg font-medium text-navy placeholder:text-navy/60 focus:border-gold focus:outline-none"
         />
       </div>
 
@@ -159,7 +159,7 @@ export function ManualSearch({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-base font-bold text-navy">
+                      <p className="truncate text-base font-bold text-navy" dir="auto">
                         {item.attendeeName}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2">

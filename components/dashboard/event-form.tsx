@@ -124,6 +124,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
               </label>
               <input
                 type="text"
+                dir="auto"
                 {...register("name")}
                 placeholder="مثال: Cairo Tech Summit 2026"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#14163A]"
@@ -182,6 +183,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
               </label>
               <input
                 type="text"
+                dir="auto"
                 {...register("location")}
                 placeholder="القاعة أو العنوان"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#14163A]"
@@ -194,6 +196,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
               </label>
               <textarea
                 rows={3}
+                dir="auto"
                 {...register("description")}
                 placeholder="تفاصيل الفعالية..."
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#14163A]"

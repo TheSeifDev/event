@@ -30,8 +30,11 @@ async function RequireSession({ children }: { children: ReactNode }) {
               لوحة الفعاليات
             </span>
           </Link>
-          <nav className="flex items-center gap-4 text-sm">
-            <Link href="/dashboard" className="text-white/80 hover:text-white">
+          <nav className="flex items-center gap-3 text-sm sm:gap-4">
+            <Link
+              href="/dashboard"
+              className="hidden text-white/80 hover:text-white sm:inline"
+            >
               الفعاليات
             </Link>
             {session.role === "admin" ? (
