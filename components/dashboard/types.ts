@@ -10,6 +10,7 @@ export interface EventRecord {
   capacity: number;
   registrationOpen: boolean;
   trackExit: boolean;
+  isPublic: boolean;
   createdAt: string;
   updatedAt: string;
 }

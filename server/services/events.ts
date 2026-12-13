@@ -96,6 +96,7 @@ async function insertEventWithTicketTypes(
         capacity: input.capacity,
         registrationOpen: input.registrationOpen ?? true,
         trackExit: input.trackExit ?? true,
+        isPublic: input.isPublic ?? false,
       })
       .returning();
 
@@ -161,6 +162,9 @@ export async function updateEvent(
   }
   if (input.trackExit !== undefined) {
     updatePayload.trackExit = input.trackExit;
+  }
+  if (input.isPublic !== undefined) {
+    updatePayload.isPublic = input.isPublic;
   }
 
   const [updated] = await db

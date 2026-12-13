@@ -64,6 +64,7 @@ export const events = pgTable(
     capacity: integer("capacity").notNull(),
     registrationOpen: boolean("registration_open").notNull().default(true),
     trackExit: boolean("track_exit").notNull().default(true),
+    isPublic: boolean("is_public").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
