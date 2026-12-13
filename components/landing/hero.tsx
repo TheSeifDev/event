@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
+import { SplitHeading } from "@/components/motion/split-heading";
 import { HeroTicket } from "./hero-ticket";
 
 export function Hero() {
@@ -21,10 +22,13 @@ export function Hero() {
             Tickets that scan exactly once
           </p>
 
-          <h1 className="mt-5 text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl lg:text-[3.4rem]">
+          <SplitHeading
+            as="h1"
+            className="mt-5 text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl lg:text-[3.4rem]"
+          >
             Run events that start on time and{" "}
             <span className="text-gold">never oversell</span>.
-          </h1>
+          </SplitHeading>
 
           <p className="mt-5 max-w-md text-lg text-white/75">
             Tazkara gives every organiser a public registration link, emails
