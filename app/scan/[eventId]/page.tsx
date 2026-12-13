@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { CircleX, ShieldX } from "lucide-react";
@@ -34,6 +35,8 @@ async function ScanGate({ params }: { params: Promise<{ eventId: string }> }) {
     );
   }
 
+  // Session verification reads the clock; io() keeps that out of the static shell.
+  await io();
   const session = await getSession();
   if (!session) {
     redirect("/login");

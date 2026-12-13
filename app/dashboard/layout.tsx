@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { Suspense, type ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 import { SignOutButton } from "@/components/dashboard/sign-out-button";
@@ -10,6 +11,9 @@ import { getSession } from "@/server/auth/session";
  * sit inside a Suspense boundary for the route to prerender statically.
  */
 async function RequireSession({ children }: { children: ReactNode }) {
+  // Verifying the token reads the clock, which Cache Components only excludes
+  // from the static shell after an explicit io() call.
+  await io();
   const session = await getSession();
   if (!session) {
     redirect("/login");
