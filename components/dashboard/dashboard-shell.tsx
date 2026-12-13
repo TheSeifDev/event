@@ -50,7 +50,7 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
   ];
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-navy p-5 text-white">
+    <div className="flex h-full flex-col justify-between overflow-y-auto bg-navy p-5 text-white">
       <div>
         <div className="flex items-center justify-between gap-2 pb-6 border-b border-white/10">
           <Link
@@ -192,17 +192,17 @@ export function DashboardShell({ role, children }: DashboardShellProps) {
         </div>
       )}
 
-      <div className="mx-auto flex min-h-screen max-w-[1440px]">
-        {/* Desktop Sidebar */}
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block">
-          {sidebarContent}
-        </aside>
+      {/* Desktop Fixed Sidebar (RTL right-docked) */}
+      <aside className="fixed inset-y-0 right-0 z-30 hidden w-64 border-l border-white/10 lg:block">
+        {sidebarContent}
+      </aside>
 
-        {/* Main Workspace */}
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+      {/* Main Workspace */}
+      <main className="min-h-screen w-full min-w-0 lg:pr-64">
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
           {children}
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }
