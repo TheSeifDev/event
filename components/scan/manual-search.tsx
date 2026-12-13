@@ -66,6 +66,8 @@ export function ManualSearch({ eventId, onAction }: ManualSearchProps) {
         await onAction(ticketId, direction);
       } finally {
         setPendingTicketId(null);
+        // Re-read the list so the status chip reflects the scan that just landed.
+        setRetryToken((token) => token + 1);
       }
     },
     [onAction, pendingTicketId]

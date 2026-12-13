@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  Copy,
+  Loader2,
+  QrCode,
+} from "lucide-react";
 import { EventAttendeesPanel } from "./event-attendees-panel";
 import { EventForm } from "./event-form";
 import { EventStaffPanel } from "./event-staff-panel";
@@ -13,6 +20,20 @@ export function EventManageClient({ eventId }: { eventId: string }) {
   const [event, setEvent] = useState<EventRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function copyRegistrationLink() {
+    if (!event) return;
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/e/${event.slug}`,
+      );
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard access can be denied; the slug under the title stays visible.
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,6 +108,28 @@ export function EventManageClient({ eventId }: { eventId: string }) {
           </Link>
           <h1 className="text-2xl font-bold text-[#14163A]">{event.name}</h1>
           <p className="font-mono text-xs text-slate-500">/{event.slug}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void copyRegistrationLink()}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#14163A]/20 bg-white px-4 py-2 text-sm font-semibold text-[#14163A] transition hover:bg-[#F7F7FB]"
+          >
+            {copied ? (
+              <Check className="h-4 w-4 text-[#2FA36B]" />
+            ) : (
+              <Copy className="h-4 w-4" />
+            )}
+            <span>{copied ? "تم نسخ الرابط" : "نسخ رابط التسجيل"}</span>
+          </button>
+          <Link
+            href={`/scan/${event.id}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#14163A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1f2357]"
+          >
+            <QrCode className="h-4 w-4 text-[#E8B23A]" />
+            <span>فتح شاشة المسح</span>
+          </Link>
         </div>
       </div>
 
