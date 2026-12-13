@@ -41,6 +41,11 @@ function getTransporter() {
   });
 }
 
+/** Gmail only accepts the authenticated address or one of its aliases. */
+function fromAddress(fallbackName: string) {
+  return process.env.EMAIL_FROM || `"${fallbackName}" <${process.env.EMAIL_USER}>`;
+}
+
 export function isEmailConfigured(): boolean {
   return Boolean(
     process.env.EMAIL_HOST && process.env.EMAIL_USER && process.env.EMAIL_PASSWORD,
@@ -54,7 +59,8 @@ export async function sendTicketEmail({
   startsAt,
   location,
   ticketUrl,
-}: SendTicketEmailInput) {  if (!/^https?:\/\//i.test(ticketUrl)) {
+}: SendTicketEmailInput) {
+  if (!/^https?:\/\//i.test(ticketUrl)) {
     throw new Error("Refusing to send a ticket email with a non-HTTP link.");
   }
 
@@ -66,7 +72,7 @@ export async function sendTicketEmail({
   });
 
   return getTransporter().sendMail({
-    from: `"Events Team" <${process.env.EMAIL_USER}>`,
+    from: fromAddress("Events Team"),
     to,
     subject: `Your ticket for ${eventName}`,
     html: `
@@ -115,7 +121,7 @@ export async function sendContactEmail({
   const subjectName = name.replace(/[\r\n]+/g, " ").slice(0, 80);
 
   return getTransporter().sendMail({
-    from: `"Tazkara" <${process.env.EMAIL_USER}>`,
+    from: fromAddress("Tazkara"),
     to,
     replyTo: email,
     subject: `Website contact from ${subjectName}`,
