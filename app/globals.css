@@ -172,6 +172,12 @@
   animation: scan-result-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Static film grain for the navy sections; decorative, never animated. */
+.home-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .motion-page-wipe {
     display: none;
