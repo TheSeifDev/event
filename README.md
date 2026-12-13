@@ -95,6 +95,7 @@ Requires Node.js 20+ (the team runs v24).
 | `SESSION_SECRET` | Signs the `event_session` cookie; 32+ characters or sign-in fails · يوقّع كوكي الجلسة؛ لازم 32 حرف أو أكتر |
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_SECURE` / `EMAIL_USER` / `EMAIL_PASSWORD` / `EMAIL_FROM` | SMTP for ticket emails. Registration still succeeds if these are missing · SMTP لإيميلات التذاكر، والتسجيل بينجح حتى لو مش مظبوطة |
 | `EMAIL_TIMEZONE` | Timezone used to format event times in the email (default `Africa/Cairo`) · المنطقة الزمنية في الإيميل |
+| `CONTACT_TO_EMAIL` | Inbox that receives public contact-form messages. If unset, `POST /api/contact` returns 503 and the address is never exposed · إيميل استقبال رسائل صفحة التواصل؛ لو مش متظبط الـ API بيرجع 503 |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for the ticket link in emails and for Open Graph metadata · الرابط الأساسي للينك التذكرة والـ metadata |
 | `ALLOW_DEV_MOCK_SESSION` | `"true"` locally only: enables the `x-mock-*` headers used by `events.http`. Ignored in production · للتطوير المحلي بس وبيتجاهله الإنتاج |
 | `SEED_ORG_SLUG` / `SEED_ORG_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Used by `npm run seed` only (local demo) · بيستخدمها سكريبت الـ seed بس |
