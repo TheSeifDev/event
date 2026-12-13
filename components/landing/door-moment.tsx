@@ -44,12 +44,15 @@ const STATES = [
 ] as const;
 
 /**
- * Three screens are stacked in normal flow, so every state stays readable
- * without JS and on small screens. On wide screens with motion enabled the
- * stack collapses into one phone screen that follows the card in view.
+ * The three result screens are a plain stacked column by default, so every
+ * state stays readable without JS, on small screens and with reduced motion.
+ * On wide screens with motion enabled the column turns into a sticky phone
+ * whose single screen follows the card in view.
  */
 export function DoorMoment() {
   const sectionRef = useRef<HTMLElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -59,9 +62,11 @@ export function DoorMoment() {
       media.add(
         "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
         () => {
-          const stack = stackRef.current;
           const section = sectionRef.current;
-          if (!stack || !section) return;
+          const column = columnRef.current;
+          const frame = frameRef.current;
+          const stack = stackRef.current;
+          if (!section || !column || !frame || !stack) return;
 
           const screens = gsap.utils.toArray<HTMLElement>(
             stack.querySelectorAll("[data-screen]")
@@ -71,7 +76,16 @@ export function DoorMoment() {
           );
           if (screens.length === 0 || cards.length === 0) return;
 
-          gsap.set(stack, { height: screens[0].offsetHeight });
+          gsap.set(column, { position: "sticky", top: "7rem" });
+          gsap.set(frame, {
+            maxWidth: "20rem",
+            padding: "0.75rem",
+            borderWidth: 4,
+            borderColor: "rgba(255, 255, 255, 0.15)",
+            borderRadius: "2.6rem",
+            boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+          });
+          gsap.set(stack, { display: "block", position: "relative", height: 430 });
           gsap.set(screens, {
             position: "absolute",
             inset: 0,
@@ -161,18 +175,18 @@ export function DoorMoment() {
           </ol>
         </div>
 
-        <div className="lg:sticky lg:top-28 lg:col-span-5">
-          <div className="mx-auto w-full max-w-[320px] rounded-[2.6rem] border-4 border-white/15 bg-navy p-3 shadow-2xl shadow-black/50">
-            <div ref={stackRef} className="flex flex-col gap-3">
+        <div ref={columnRef} className="lg:col-span-5">
+          <div ref={frameRef} className="mx-auto w-full">
+            <div ref={stackRef} className="flex flex-col gap-4">
               {STATES.map((state) => {
                 const Icon = state.icon;
                 return (
                   <div
                     key={state.number}
                     data-screen
-                    className={`flex h-[430px] shrink-0 flex-col items-center justify-center gap-5 rounded-[1.9rem] p-6 text-center ${state.theme}`}
+                    className={`flex min-h-[260px] flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center ${state.theme}`}
                   >
-                    <Icon className="h-20 w-20 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                    <Icon className="h-16 w-16 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                     <p className="text-3xl font-black tracking-wide uppercase">
                       {state.headline}
                     </p>
