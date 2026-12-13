@@ -7,6 +7,7 @@ const EVENT_1 = "44444444-4444-4444-8444-444444444444";
 const TICKET_1 = "55555555-5555-4555-8555-555555555555";
 const MEMBER_1 = "66666666-6666-4666-8666-666666666666";
 const TOKEN = "a".repeat(64);
+const TYPE_1 = "88888888-8888-4888-8888-888888888888";
 
 const dialect = new PgDialect();
 const selectQueue: unknown[][] = [];
@@ -87,7 +88,7 @@ const { scanTicket } = await import("@/server/services/scan");
 const { ConflictError, NotFoundError } = await import("@/server/services/errors");
 const scanRouteModule = await import("@/app/api/events/[id]/scan/route");
 
-function eventRow(orgId = ORG_A) {
+function eventRow(orgId = ORG_A, trackExit = true) {
   return {
     id: EVENT_1,
     orgId,
@@ -95,6 +96,7 @@ function eventRow(orgId = ORG_A) {
     slug: "demo-summit",
     capacity: 100,
     startsAt: new Date("2026-06-01T18:00:00Z"),
+    trackExit,
   };
 }
 
@@ -201,6 +203,43 @@ describe("scanTicket", () => {
     expect(insertPayloads).toHaveLength(0);
   });
 
+  it("rejects an exit scan when the event disables exit tracking", async () => {
+    selectQueue.push([eventRow(ORG_A, false)]);
+
+    await expect(
+      scanTicket(ORG_A, EVENT_1, { direction: "out", token: TOKEN }, MEMBER_1),
+    ).rejects.toThrow("Exit scanning is disabled for this event");
+
+    expect(updatePayloads).toHaveLength(0);
+    expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("still checks attendees in when exit tracking is disabled", async () => {
+    selectQueue.push([eventRow(ORG_A, false)], [ticketRow("outside")]);
+    updateQueue.push([ticketRow("inside")]);
+    insertQueue.push([checkInRow()]);
+
+    const result = await scanTicket(
+      ORG_A,
+      EVENT_1,
+      { direction: "in", token: TOKEN },
+      MEMBER_1,
+    );
+
+    expect(result.direction).toBe("in");
+    expect(insertPayloads).toHaveLength(1);
+  });
+
+  it("still rejects a second check-in when exit tracking is disabled", async () => {
+    selectQueue.push([eventRow(ORG_A, false)], [ticketRow("inside")]);
+
+    await expect(
+      scanTicket(ORG_A, EVENT_1, { direction: "in", token: TOKEN }, MEMBER_1),
+    ).rejects.toThrow("already inside");
+
+    expect(updatePayloads).toHaveLength(0);
+  });
+
   it("writes the check-in row with the direction and the scanner", async () => {
     selectQueue.push([eventRow()], [ticketRow("inside")]);
     updateQueue.push([ticketRow("outside")]);
@@ -236,6 +275,22 @@ describe("scanTicket", () => {
       expect.arrayContaining([TICKET_1, ORG_A, "outside"]),
     );
     expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("returns the ticket type name for the door overlay", async () => {
+    const typedTicket = { ...ticketRow(), ticketTypeId: TYPE_1 };
+    selectQueue.push([eventRow()], [typedTicket], [{ name: "VIP" }]);
+    updateQueue.push([{ ...typedTicket, status: "inside" }]);
+    insertQueue.push([checkInRow()]);
+
+    const result = await scanTicket(
+      ORG_A,
+      EVENT_1,
+      { direction: "in", token: TOKEN },
+      MEMBER_1,
+    );
+
+    expect(result.ticketTypeName).toBe("VIP");
   });
 
   it("never trusts a ticket row from another organization", async () => {
@@ -300,6 +355,7 @@ describe("POST /api/events/:id/scan", () => {
         email: "sara@example.com",
         // The status after the scan, which is what the door UI renders.
         status: "inside",
+        ticketTypeName: null,
       },
       event: { id: EVENT_1, name: "Demo Summit", slug: "demo-summit" },
       checkIn: {
@@ -338,6 +394,17 @@ describe("POST /api/events/:id/scan", () => {
 
     expect(response.status).toBe(409);
     expect((await response.json()).error).toMatch(/already inside/);
+  });
+
+  it("returns 409 when exit scanning is disabled for the event", async () => {
+    mockGetSession.mockResolvedValue({ userId: MEMBER_1, orgId: ORG_A, role: "admin" });
+    selectQueue.push([eventRow(ORG_A, false)]);
+
+    const response = await scanRoute(jsonRequest({ direction: "out", token: TOKEN }));
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatch(/Exit scanning is disabled/);
+    expect(insertPayloads).toHaveLength(0);
   });
 
   it("returns 400 for a malformed event id before reading the session", async () => {

@@ -17,6 +17,7 @@ interface TicketCardProps {
   email: string;
   phone: string;
   eventName: string;
+  ticketTypeName: string | null;
   startsAt: string;
   location: string;
 }
@@ -28,6 +29,7 @@ export function TicketCard({
   email,
   phone,
   eventName,
+  ticketTypeName,
   startsAt,
   location,
 }: TicketCardProps) {
@@ -85,75 +87,106 @@ export function TicketCard({
   return (
     <>
       <header className="mb-8 text-center">
-        <p className="text-sm font-semibold uppercase tracking-widest text-brand-red">
-          Event Ticket
+        <p className="text-sm font-semibold tracking-widest text-brand-red uppercase">
+          Your ticket
         </p>
-        <h1 className="mt-3 text-3xl font-bold text-navy">Your Ticket</h1>
+        <h1 className="mt-3 text-3xl font-bold text-navy">Ready for the door</h1>
         <p className="mt-2 text-sm text-navy/70">
-          Keep this ticket ready when attending the event.
+          Keep this ticket on your phone when you arrive.
         </p>
       </header>
 
       <div
         ref={ticketRef}
-        className="overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm"
+        className="overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-xl shadow-navy/10"
       >
-        <div className="bg-navy px-6 py-5 text-white">
-          <p className="text-sm text-gold">Registration confirmed</p>
-          <h2 className="mt-1 text-2xl font-bold">{eventName}</h2>
-          <p className="mt-1 text-sm text-white/70">
+        <div className="bg-navy px-6 py-6 text-white sm:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold tracking-widest text-gold uppercase">
+                Registration confirmed
+              </p>
+              <h2 className="mt-2 text-2xl leading-snug font-bold">{eventName}</h2>
+            </div>
+            {ticketTypeName ? (
+              <span className="rounded-full bg-gold px-3 py-1 text-sm font-bold text-navy">
+                {ticketTypeName}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-2 text-sm text-white/70">
             {startsAt}
             {location ? ` · ${location}` : ""}
           </p>
         </div>
 
-        <div className="space-y-5 p-6 sm:p-8">
-          <div>
-            <p className="text-sm text-navy/60">Attendee Name</p>
-            <p className="mt-1 text-lg font-semibold text-navy">
-              {attendeeName}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-sm text-navy/60">Email Address</p>
-            <p className="mt-1 break-all font-medium text-navy">{email}</p>
-          </div>
-
-          {phone ? (
+        <div className="p-6 sm:p-8">
+          <dl className="grid gap-5 sm:grid-cols-2">
             <div>
-              <p className="text-sm text-navy/60">Phone Number</p>
-              <p className="mt-1 font-medium text-navy">{phone}</p>
+              <dt className="text-xs font-semibold tracking-wider text-navy/50 uppercase">
+                Attendee
+              </dt>
+              <dd className="mt-1 text-lg font-semibold text-navy">
+                {attendeeName}
+              </dd>
             </div>
-          ) : null}
+            <div>
+              <dt className="text-xs font-semibold tracking-wider text-navy/50 uppercase">
+                Status
+              </dt>
+              <dd className="mt-1">
+                <span
+                  className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${badge.className}`}
+                >
+                  {badge.label}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold tracking-wider text-navy/50 uppercase">
+                Email
+              </dt>
+              <dd className="mt-1 break-all font-medium text-navy">{email}</dd>
+            </div>
+            {phone ? (
+              <div>
+                <dt className="text-xs font-semibold tracking-wider text-navy/50 uppercase">
+                  Phone
+                </dt>
+                <dd className="mt-1 font-medium text-navy">{phone}</dd>
+              </div>
+            ) : null}
+          </dl>
 
-          <div>
-            <p className="text-sm text-navy/60">Ticket Status</p>
-            <span
-              className={`mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold ${badge.className}`}
-            >
-              {badge.label}
-            </span>
-          </div>
-
-          <div className="border-t border-dashed border-navy/15 pt-6 text-center">
-            <h3 className="font-semibold text-navy">Your QR Code</h3>
+          <div className="mt-7 border-t-2 border-dashed border-navy/15 pt-7 text-center">
+            <h3 className="text-sm font-semibold tracking-widest text-navy/50 uppercase">
+              Scan at the door
+            </h3>
 
             {qrCode ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={qrCode}
                 alt="Ticket QR code"
-                className="mx-auto mt-4 h-56 w-56"
+                className="mx-auto mt-4 h-56 w-56 rounded-lg"
               />
             ) : (
               <div className="mx-auto mt-4 h-56 w-56 animate-pulse rounded-lg bg-paper" />
             )}
 
             <p className="mt-3 text-sm text-navy/70">
-              Show this code at the door to check in.
+              One scan in, one scan out — never twice.
             </p>
           </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t-2 border-dashed border-navy/15 bg-paper/70 px-6 py-4 sm:px-8">
+          <span className="text-xs font-semibold tracking-wider text-navy/50 uppercase">
+            Ticket code
+          </span>
+          <span className="font-mono text-xs font-semibold text-navy">
+            {token.slice(0, 8)}…{token.slice(-4)}
+          </span>
         </div>
       </div>
 
@@ -162,7 +195,7 @@ export function TicketCard({
         disabled={downloading || !qrCode}
         className="mt-6 w-full rounded-xl bg-gold px-5 py-4 font-semibold text-navy transition hover:bg-gold/90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {downloading ? "Preparing Download…" : "Download Ticket PNG"}
+        {downloading ? "Preparing download…" : "Download ticket PNG"}
       </button>
 
       {error ? (

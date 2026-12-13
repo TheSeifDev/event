@@ -5,7 +5,8 @@ import gsap from "gsap";
 import * as QRCode from "qrcode";
 import { prefersReducedMotion } from "./reduced-motion";
 
-const SAMPLE_PAYLOAD = "https://tazkara.app/t/8f3k2c7d";
+// Same shape as a real ticket: the QR payload is the raw 64-character hex token.
+const SAMPLE_PAYLOAD = "9f2c4a7e1b8d3f6a0c5e2d9b7a4f1e8c3d6b9a2f5e8c1d4b7a0f3e6c9d2b5a8f";
 
 // Each half-width gradient layer paints white everywhere except a 12px
 // transparent circle at its outer corner; main and stub notches meet on the
@@ -123,7 +124,7 @@ export function HeroTicket() {
                   Scan at the door
                 </p>
                 <p className="mt-1 font-mono text-sm font-semibold text-navy">
-                  TZK-8F3K2
+                  9F2C4A7E…
                 </p>
                 <p className="mt-2 text-xs text-navy/60">
                   One scan in, one scan out — never twice.

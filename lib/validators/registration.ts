@@ -9,6 +9,7 @@ export const registerAttendeeSchema = z.object({
     .max(254, "Email address is too long")
     .transform((value) => value.toLowerCase()),
   phone: z.string().trim().min(6, "Invalid phone number").max(24),
+  ticketTypeId: z.string().uuid("Invalid ticket type").optional(),
 });
 
 export const ticketTokenSchema = z

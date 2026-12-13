@@ -43,6 +43,7 @@ export async function POST(
         attendeeName: result.ticket.attendeeName,
         email: result.ticket.email,
         status: result.ticket.status,
+        ticketTypeName: result.ticketTypeName,
       },
       event: {
         id: result.event.id,

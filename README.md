@@ -95,6 +95,7 @@ Requires Node.js 20+ (the team runs v24).
 | `SESSION_SECRET` | Signs the `event_session` cookie; 32+ characters or sign-in fails · يوقّع كوكي الجلسة؛ لازم 32 حرف أو أكتر |
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_SECURE` / `EMAIL_USER` / `EMAIL_PASSWORD` / `EMAIL_FROM` | SMTP for ticket emails. Registration still succeeds if these are missing · SMTP لإيميلات التذاكر، والتسجيل بينجح حتى لو مش مظبوطة |
 | `EMAIL_TIMEZONE` | Timezone used to format event times in the email (default `Africa/Cairo`) · المنطقة الزمنية في الإيميل |
+| `CONTACT_TO_EMAIL` | Inbox that receives public contact-form messages. If unset, `POST /api/contact` returns 503 and the address is never exposed · إيميل استقبال رسائل صفحة التواصل؛ لو مش متظبط الـ API بيرجع 503 |
 | `NEXT_PUBLIC_SITE_URL` | Base URL for the ticket link in emails and for Open Graph metadata · الرابط الأساسي للينك التذكرة والـ metadata |
 | `ALLOW_DEV_MOCK_SESSION` | `"true"` locally only: enables the `x-mock-*` headers used by `events.http`. Ignored in production · للتطوير المحلي بس وبيتجاهله الإنتاج |
 | `SEED_ORG_SLUG` / `SEED_ORG_NAME` / `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Used by `npm run seed` only (local demo) · بيستخدمها سكريبت الـ seed بس |
@@ -218,7 +219,7 @@ Unique constraint · قيد فريد: `(event_id, email)` — one email per even
 
 ## 8. Non-negotiables · قواعد لا تُكسر
 
-1. **Every query filters by `org_id`** — no query without it, ever. RLS on every table. · **كل استعلام يفلتر بـ `org_id`** — مفيش استعلام من غيره خالص، و RLS على كل الجداول.
+1. **Every query filters by `org_id`** — no query without it, ever. Tenant isolation is enforced in the application layer; Postgres RLS policies are not enabled yet (see §9). · **كل استعلام يفلتر بـ `org_id`** — مفيش استعلام من غيره خالص. عزل المستأجرين متطبّق في طبقة التطبيق، وسياسات RLS لسه مش مفعّلة (شوف قسم 9).
 2. **Authorization on the server.** The UI is not a security layer. · **الصلاحيات على الخادم** — الواجهة مش طبقة أمان.
 3. **Scan is atomic:** conditional `UPDATE ... WHERE token = $1 AND event_id = $2 AND status = 'outside'` + `INSERT INTO check_ins` in the same transaction. Two simultaneous scans → exactly one succeeds. · **المسح ذري** — مسحان في نفس اللحظة ينجح واحد بس.
 4. **Capacity check is atomic** (`sold < capacity` inside the same update) — no oversell. · **فحص السعة ذري** — مفيش oversell.

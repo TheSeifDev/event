@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AnimatedNumber } from "@/components/motion/animated-number";
 import type { EventStats } from "./api";
 
 const POLL_INTERVAL_MS = 5000;
@@ -55,7 +56,9 @@ export function StatsHeader({ eventId, eventName }: StatsHeaderProps) {
   return (
     <header className="bg-navy px-4 pt-4 pb-3 text-paper">
       <div className="mx-auto w-full max-w-lg">
-        <h1 className="truncate text-lg font-bold">{eventName}</h1>
+        <h1 className="truncate text-lg font-bold" dir="auto">
+          {eventName}
+        </h1>
         <p className="text-xs font-semibold tracking-widest text-paper/60 uppercase">
           Door scanning
         </p>
@@ -68,8 +71,8 @@ export function StatsHeader({ eventId, eventName }: StatsHeaderProps) {
               <dt className="text-[11px] font-bold tracking-widest text-paper/60 uppercase">
                 {label}
               </dt>
-              <dd className={`text-2xl font-black ${valueClass}`}>
-                {value ?? "--"}
+              <dd className={`text-2xl font-black tabular-nums ${valueClass}`}>
+                {value === undefined ? "--" : <AnimatedNumber value={value} />}
               </dd>
             </div>
           ))}

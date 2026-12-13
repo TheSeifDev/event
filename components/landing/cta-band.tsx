@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Reveal } from "./reveal";
+import { Reveal } from "@/components/motion/reveal";
 
 export function CtaBand() {
   return (

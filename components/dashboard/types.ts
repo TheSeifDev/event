@@ -9,6 +9,8 @@ export interface EventRecord {
   endsAt: string | null;
   capacity: number;
   registrationOpen: boolean;
+  trackExit: boolean;
+  isPublic: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -26,6 +28,7 @@ export interface AttendeeRecord {
   id: string;
   eventId: string;
   ticketTypeId: string | null;
+  ticketTypeName: string | null;
   attendeeName: string;
   email: string;
   phone: string | null;

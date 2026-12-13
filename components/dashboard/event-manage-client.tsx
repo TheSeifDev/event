@@ -106,7 +106,9 @@ export function EventManageClient({ eventId }: { eventId: string }) {
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>العودة للوحة الفعاليات</span>
           </Link>
-          <h1 className="text-2xl font-bold text-[#14163A]">{event.name}</h1>
+          <h1 className="text-2xl font-bold text-[#14163A]" dir="auto">
+            {event.name}
+          </h1>
           <p className="font-mono text-xs text-slate-500">/{event.slug}</p>
         </div>
 

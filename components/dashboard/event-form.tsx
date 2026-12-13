@@ -42,6 +42,8 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
       endsAt: toLocalDatetimeInput(initialEvent?.endsAt),
       capacity: initialEvent?.capacity ?? 100,
       registrationOpen: initialEvent?.registrationOpen ?? true,
+      trackExit: initialEvent?.trackExit ?? true,
+      isPublic: initialEvent?.isPublic ?? false,
     },
   });
 
@@ -57,6 +59,8 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
       endsAt: values.endsAt ? new Date(values.endsAt).toISOString() : null,
       capacity: values.capacity,
       registrationOpen: values.registrationOpen,
+      trackExit: values.trackExit,
+      isPublic: values.isPublic,
     };
 
     try {
@@ -120,6 +124,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
               </label>
               <input
                 type="text"
+                dir="auto"
                 {...register("name")}
                 placeholder="مثال: Cairo Tech Summit 2026"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#14163A]"
@@ -178,6 +183,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
               </label>
               <input
                 type="text"
+                dir="auto"
                 {...register("location")}
                 placeholder="القاعة أو العنوان"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-[#14163A]"
@@ -190,6 +196,7 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
               </label>
               <textarea
                 rows={3}
+                dir="auto"
                 {...register("description")}
                 placeholder="تفاصيل الفعالية..."
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#14163A]"
@@ -203,6 +210,36 @@ export function EventForm({ mode, initialEvent, onUpdated }: EventFormProps) {
                 className="h-4 w-4 accent-[#14163A]"
               />
               <span>فتح التسجيل العام للفعالية</span>
+            </label>
+
+            <label className="sm:col-span-2 flex items-start gap-2.5 text-sm font-medium text-[#14163A]">
+              <input
+                type="checkbox"
+                {...register("trackExit")}
+                className="mt-0.5 h-4 w-4 accent-[#14163A]"
+              />
+              <span>
+                تتبّع الخروج وإعادة الدخول
+                <span className="mt-0.5 block text-xs font-normal text-slate-500">
+                  عند إيقافه تُستخدم كل تذكرة للدخول مرة واحدة فقط، وتُخفى أزرار
+                  الخروج في شاشة المسح.
+                </span>
+              </span>
+            </label>
+
+            <label className="sm:col-span-2 flex items-start gap-2.5 text-sm font-medium text-[#14163A]">
+              <input
+                type="checkbox"
+                {...register("isPublic")}
+                className="mt-0.5 h-4 w-4 accent-[#14163A]"
+              />
+              <span>
+                عرض الفعالية في الدليل العام
+                <span className="mt-0.5 block text-xs font-normal text-slate-500">
+                  تظهر الفعاليات العامة في صفحة /events للزوار، إلى جانب رابط
+                  التسجيل الخاص بها.
+                </span>
+              </span>
             </label>
           </div>
 

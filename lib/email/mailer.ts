@@ -54,8 +54,7 @@ export async function sendTicketEmail({
   startsAt,
   location,
   ticketUrl,
-}: SendTicketEmailInput) {
-  if (!/^https?:\/\//i.test(ticketUrl)) {
+}: SendTicketEmailInput) {  if (!/^https?:\/\//i.test(ticketUrl)) {
     throw new Error("Refusing to send a ticket email with a non-HTTP link.");
   }
 
@@ -91,6 +90,45 @@ export async function sendTicketEmail({
           <p style="margin:20px 0 0;font-size:13px;color:#5A5C7A;">
             Show the QR code on your ticket at the door. If the button does not work, open this link: ${safeUrl}
           </p>
+        </div>
+      </div>
+    `,
+  });
+}
+
+interface SendContactEmailInput {
+  to: string;
+  name: string;
+  email: string;
+  message: string;
+}
+
+export async function sendContactEmail({
+  to,
+  name,
+  email,
+  message,
+}: SendContactEmailInput) {
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeMessage = escapeHtml(message).replace(/\r?\n/g, "<br />");
+  const subjectName = name.replace(/[\r\n]+/g, " ").slice(0, 80);
+
+  return getTransporter().sendMail({
+    from: `"Tazkara" <${process.env.EMAIL_USER}>`,
+    to,
+    replyTo: email,
+    subject: `Website contact from ${subjectName}`,
+    text: `From: ${name} <${email}>\n\n${message}`,
+    html: `
+      <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: auto; color: #14163A;">
+        <div style="background:#14163A;color:#ffffff;padding:24px;border-radius:12px 12px 0 0;">
+          <p style="margin:0;color:#E8B23A;font-size:13px;letter-spacing:1px;text-transform:uppercase;">Website message</p>
+          <h2 style="margin:6px 0 0;font-size:22px;">${safeName}</h2>
+        </div>
+        <div style="border:1px solid #E4E4EE;border-top:0;padding:24px;border-radius:0 0 12px 12px;background:#F7F7FB;">
+          <p style="margin:0 0 12px;font-size:14px;color:#5A5C7A;">Reply to: ${safeEmail}</p>
+          <p style="margin:0;line-height:1.6;">${safeMessage}</p>
         </div>
       </div>
     `,

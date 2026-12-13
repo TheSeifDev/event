@@ -7,6 +7,7 @@ import type { ScanDirection } from "./api";
 interface DirectionButtonsProps {
   direction: ScanDirection;
   onChange: (direction: ScanDirection) => void;
+  trackExit: boolean;
 }
 
 const OPTIONS: Array<{
@@ -32,14 +33,22 @@ const OPTIONS: Array<{
   },
 ];
 
-export function DirectionButtons({ direction, onChange }: DirectionButtonsProps) {
+export function DirectionButtons({
+  direction,
+  onChange,
+  trackExit,
+}: DirectionButtonsProps) {
+  const options = trackExit
+    ? OPTIONS
+    : OPTIONS.filter((option) => option.value === "in");
+
   return (
     <section aria-label="Scan direction">
       <p className="mb-2 text-center text-xs font-bold tracking-widest text-navy/60 uppercase">
         Scanning direction
       </p>
-      <div className="grid grid-cols-2 gap-3">
-        {OPTIONS.map(({ value, label, icon: Icon, armedClass, idleClass }) => {
+      <div className={trackExit ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-3"}>
+        {options.map(({ value, label, icon: Icon, armedClass, idleClass }) => {
           const armed = direction === value;
           return (
             <button

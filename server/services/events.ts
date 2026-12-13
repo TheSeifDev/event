@@ -95,6 +95,8 @@ async function insertEventWithTicketTypes(
         endsAt: input.endsAt ?? null,
         capacity: input.capacity,
         registrationOpen: input.registrationOpen ?? true,
+        trackExit: input.trackExit ?? true,
+        isPublic: input.isPublic ?? false,
       })
       .returning();
 
@@ -157,6 +159,12 @@ export async function updateEvent(
   }
   if (input.registrationOpen !== undefined) {
     updatePayload.registrationOpen = input.registrationOpen;
+  }
+  if (input.trackExit !== undefined) {
+    updatePayload.trackExit = input.trackExit;
+  }
+  if (input.isPublic !== undefined) {
+    updatePayload.isPublic = input.isPublic;
   }
 
   const [updated] = await db
@@ -380,6 +388,7 @@ export async function listAttendees(
       id: tickets.id,
       eventId: tickets.eventId,
       ticketTypeId: tickets.ticketTypeId,
+      ticketTypeName: ticketTypes.name,
       attendeeName: tickets.attendeeName,
       email: tickets.email,
       phone: tickets.phone,
@@ -387,6 +396,10 @@ export async function listAttendees(
       createdAt: tickets.createdAt,
     })
     .from(tickets)
+    .leftJoin(
+      ticketTypes,
+      and(eq(tickets.ticketTypeId, ticketTypes.id), eq(ticketTypes.orgId, orgId)),
+    )
     .where(whereClause)
     .orderBy(desc(tickets.createdAt))
     .limit(query.limit)

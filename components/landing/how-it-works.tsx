@@ -1,5 +1,5 @@
 import { CalendarPlus, MailCheck, ScanLine, Share2 } from "lucide-react";
-import { Reveal } from "./reveal";
+import { Reveal } from "@/components/motion/reveal";
 
 const STEPS = [
   {

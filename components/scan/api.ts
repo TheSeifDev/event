@@ -9,6 +9,7 @@ export interface ScanResponseTicket {
   attendeeName: string;
   email: string;
   status: TicketStatus;
+  ticketTypeName: string | null;
 }
 
 export interface ScanResponseEvent {
@@ -69,7 +70,12 @@ export interface AttendeesResponse {
 }
 
 export type ScanResultState =
-  | { kind: "success"; attendeeName: string; status: TicketStatus }
+  | {
+      kind: "success";
+      attendeeName: string;
+      status: TicketStatus;
+      ticketTypeName: string | null;
+    }
   | { kind: "warning"; message: string }
   | { kind: "rejection"; message: string };
 
@@ -106,6 +112,7 @@ export async function postScan(
         kind: "success",
         attendeeName: body.ticket.attendeeName,
         status: body.ticket.status,
+        ticketTypeName: body.ticket.ticketTypeName ?? null,
       };
     }
 

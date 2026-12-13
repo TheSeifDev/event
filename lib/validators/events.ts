@@ -14,6 +14,8 @@ export const createEventSchema = z
     endsAt: z.coerce.date().optional().nullable(),
     capacity: z.coerce.number().int().min(1, "Capacity must be at least 1").max(1_000_000),
     registrationOpen: z.boolean().optional(),
+    trackExit: z.boolean().optional(),
+    isPublic: z.boolean().optional(),
     ticketTypes: z.array(ticketTypeInputSchema).max(20).optional(),
   })
   .refine((data) => !data.endsAt || data.endsAt >= data.startsAt, {
@@ -41,6 +43,8 @@ export const updateEventSchema = z
     endsAt: z.coerce.date().optional().nullable(),
     capacity: z.coerce.number().int().min(1).max(1_000_000).optional(),
     registrationOpen: z.boolean().optional(),
+    trackExit: z.boolean().optional(),
+    isPublic: z.boolean().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",
@@ -82,6 +86,8 @@ export const eventFormSchema = z
     endsAt: z.string().optional(),
     capacity: z.number().int("Capacity must be an integer").min(1, "Capacity must be at least 1").max(1_000_000),
     registrationOpen: z.boolean(),
+    trackExit: z.boolean(),
+    isPublic: z.boolean(),
   })
   .refine(
     (data) => !data.endsAt || new Date(data.endsAt) >= new Date(data.startsAt),

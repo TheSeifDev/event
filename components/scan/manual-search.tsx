@@ -22,9 +22,14 @@ type SearchState = "idle" | "loading" | "ready" | "error";
 interface ManualSearchProps {
   eventId: string;
   onAction: (ticketId: string, direction: ScanDirection) => Promise<void>;
+  trackExit: boolean;
 }
 
-export function ManualSearch({ eventId, onAction }: ManualSearchProps) {
+export function ManualSearch({
+  eventId,
+  onAction,
+  trackExit,
+}: ManualSearchProps) {
   const [query, setQuery] = useState("");
   const [searchState, setSearchState] = useState<SearchState>("idle");
   const [items, setItems] = useState<AttendeeItem[]>([]);
@@ -99,7 +104,7 @@ export function ManualSearch({ eventId, onAction }: ManualSearchProps) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name or phone"
           aria-label="Search attendees by name or phone"
-          className="min-h-14 w-full rounded-xl border-2 border-navy/15 bg-paper pr-4 pl-12 text-lg font-medium text-navy placeholder:text-navy/40 focus:border-gold focus:outline-none"
+          className="min-h-14 w-full rounded-xl border-2 border-navy/15 bg-paper pr-4 pl-12 text-lg font-medium text-navy placeholder:text-navy/60 focus:border-gold focus:outline-none"
         />
       </div>
 
@@ -154,7 +159,7 @@ export function ManualSearch({ eventId, onAction }: ManualSearchProps) {
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-base font-bold text-navy">
+                      <p className="truncate text-base font-bold text-navy" dir="auto">
                         {item.attendeeName}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -182,14 +187,16 @@ export function ManualSearch({ eventId, onAction }: ManualSearchProps) {
                       >
                         {pending ? "..." : "IN"}
                       </button>
-                      <button
-                        type="button"
-                        disabled={pendingTicketId !== null}
-                        onClick={() => void handleAction(item.id, "out")}
-                        className="min-h-12 min-w-14 rounded-xl bg-brand-red text-base font-black text-white disabled:opacity-40"
-                      >
-                        {pending ? "..." : "OUT"}
-                      </button>
+                      {trackExit ? (
+                        <button
+                          type="button"
+                          disabled={pendingTicketId !== null}
+                          onClick={() => void handleAction(item.id, "out")}
+                          className="min-h-12 min-w-14 rounded-xl bg-brand-red text-base font-black text-white disabled:opacity-40"
+                        >
+                          {pending ? "..." : "OUT"}
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </li>
