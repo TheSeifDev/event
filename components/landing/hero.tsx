@@ -6,6 +6,7 @@ import { ArrowDown, ArrowRight, ShieldCheck } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { SplitHeading } from "@/components/motion/split-heading";
 import { gsap, registerMotion } from "@/lib/motion/register";
+import { HeroDots } from "./hero-dots";
 import { HeroTicket } from "./hero-ticket";
 
 /**
@@ -55,7 +56,7 @@ export function Hero() {
           gsap.set(copy, {
             height: "100%",
             justifyContent: "center",
-            paddingBottom: "7.5rem",
+            paddingBottom: "2rem",
           });
           gsap.set(stage, {
             position: "absolute",
@@ -80,22 +81,23 @@ export function Hero() {
 
           timeline
             .fromTo(
-              stage,
-              { y: () => stage.offsetHeight * 0.67 },
-              {
-                y: () => -(window.innerHeight - stage.offsetHeight) / 2,
-                duration: 0.36,
-                ease: "power2.inOut",
-              },
+              copy,
+              { yPercent: 0, opacity: 1 },
+              { yPercent: -65, opacity: 0, duration: 0.28, ease: "power2.in" },
               0
             )
             .fromTo(
-              copy,
-              { yPercent: 0 },
-              { yPercent: -140, duration: 0.3, ease: "power2.in" },
-              0.03
+              stage,
+              { y: () => stage.offsetHeight + 48, opacity: 0 },
+              {
+                y: () => -(window.innerHeight - stage.offsetHeight) / 2,
+                opacity: 1,
+                duration: 0.36,
+                ease: "power2.out",
+              },
+              0.08
             )
-            .add(tear, 0.4);
+            .add(tear, 0.44);
 
           return () => {
             tearRef.current = null;
@@ -113,13 +115,14 @@ export function Hero() {
       ref={sectionRef}
       className="relative -mt-[4.5rem] overflow-clip bg-navy text-white"
     >
+      <HeroDots containerRef={sectionRef} />
       <div
         aria-hidden="true"
         className="home-grain pointer-events-none absolute inset-0 opacity-10"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 h-[34rem] w-[34rem] -translate-x-1/2 rounded-full bg-gold/10 blur-3xl"
+        className="pointer-events-none absolute -top-32 left-1/2 h-[34rem] w-[34rem] -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -130,14 +133,6 @@ export function Hero() {
         ref={copyRef}
         className="relative mx-auto flex max-w-5xl flex-col items-center px-5 pt-28 pb-14 text-center sm:px-8 lg:pt-32"
       >
-        <p
-          data-hero-copy
-          className="inline-flex items-center gap-2 rounded-full border border-gold/30 px-3 py-1 text-xs font-semibold text-gold"
-        >
-          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          Tickets that scan exactly once
-        </p>
-
         <SplitHeading
           as="h1"
           className="mt-6 w-full max-w-4xl text-[clamp(2.4rem,min(7vw,9vh),6rem)] leading-[0.95] font-black tracking-tight text-balance"

@@ -159,13 +159,17 @@ export function HeroTicket({ onTear }: HeroTicketProps) {
     <div ref={rootRef} className="relative mx-auto w-full max-w-sm">
       <div
         aria-hidden="true"
-        className="absolute -inset-6 rounded-full bg-gold/15 blur-3xl"
+        className="absolute -inset-8 rounded-full bg-gold/20 blur-3xl"
       />
       <div ref={floatRef}>
         <div ref={tiltRef}>
-          <div className="rounded-[28px] shadow-2xl shadow-black/50">
-            <div ref={mainRef} style={MAIN_BACKGROUND}>
-              <div className="rounded-t-[28px] bg-navy px-6 pt-5 pb-6 text-white">
+          <div className="rounded-[28px] shadow-[0_28px_70px_-15px_rgba(0,0,0,0.6),0_0_45px_-10px_rgba(234,179,8,0.22)]">
+            <div
+              ref={mainRef}
+              style={MAIN_BACKGROUND}
+              className="overflow-hidden rounded-t-[28px]"
+            >
+              <div className="rounded-t-[28px] border border-b-0 border-white/15 bg-navy px-6 pt-5 pb-6 text-white">
                 <p className="text-[11px] font-semibold tracking-[0.2em] text-gold uppercase">
                   Registration confirmed
                 </p>

@@ -8,7 +8,7 @@ import {
   TriangleExclamationPoint,
 } from "lucide-react";
 import { SplitHeading } from "@/components/motion/split-heading";
-import { gsap, registerMotion, ScrollTrigger } from "@/lib/motion/register";
+import { gsap, registerMotion } from "@/lib/motion/register";
 
 const STATES = [
   {
@@ -46,13 +46,11 @@ const STATES = [
 /**
  * The three result screens are a plain stacked column by default, so every
  * state stays readable without JS, on small screens and with reduced motion.
- * On wide screens with motion enabled the column turns into a sticky phone
- * whose single screen follows the card in view.
+ * On wide screens with motion enabled the section pins and each result card
+ * slides up over the previous one as the user scrolls.
  */
 export function DoorMoment() {
   const sectionRef = useRef<HTMLElement>(null);
-  const columnRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<HTMLDivElement>(null);
   const stackRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -63,10 +61,8 @@ export function DoorMoment() {
         "(min-width: 1024px) and (prefers-reduced-motion: no-preference)",
         () => {
           const section = sectionRef.current;
-          const column = columnRef.current;
-          const frame = frameRef.current;
           const stack = stackRef.current;
-          if (!section || !column || !frame || !stack) return;
+          if (!section || !stack) return;
 
           const screens = gsap.utils.toArray<HTMLElement>(
             stack.querySelectorAll("[data-screen]")
@@ -74,62 +70,117 @@ export function DoorMoment() {
           const cards = gsap.utils.toArray<HTMLElement>(
             section.querySelectorAll("[data-state-card]")
           );
-          if (screens.length === 0 || cards.length === 0) return;
+          if (screens.length < 2 || cards.length === 0) return;
 
-          gsap.set(column, { position: "sticky", top: "7rem" });
-          gsap.set(frame, {
-            maxWidth: "20rem",
-            padding: "0.75rem",
-            borderWidth: 4,
-            borderColor: "rgba(255, 255, 255, 0.15)",
-            borderRadius: "2.6rem",
-            boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
-          });
-          gsap.set(stack, { display: "block", position: "relative", height: 430 });
-          gsap.set(screens, {
-            position: "absolute",
-            inset: 0,
-            yPercent: (index) => index * 100,
+          gsap.set(section, {
+            minHeight: "100vh",
+            display: "flex",
+            alignItems: "center",
+            overflow: "hidden",
           });
 
-          let current = 0;
-          const show = (next: number) => {
-            if (next === current) return;
-            current = next;
-            gsap.to(screens, {
-              yPercent: (index) => (index - next) * 100,
-              duration: 0.7,
-              ease: "power3.inOut",
-              overwrite: true,
+          gsap.set(stack, {
+            display: "block",
+            position: "relative",
+            height: 360,
+            overflow: "hidden",
+            borderRadius: "1.5rem",
+          });
+
+          screens.forEach((screen, index) => {
+            gsap.set(screen, {
+              position: "absolute",
+              inset: 0,
+              zIndex: index + 1,
+              yPercent: index === 0 ? 0 : 108,
+              scale: 1,
+              opacity: 1,
+              transformOrigin: "center top",
             });
-          };
+          });
 
-          // The screen follows whichever card sits closest to the middle of
-          // the viewport, so a jump or a restored scroll position lands on the
-          // right state.
-          const trigger = ScrollTrigger.create({
-            trigger: section,
-            start: "top bottom",
-            end: "bottom top",
-            onUpdate: () => {
-              const middle = window.innerHeight / 2;
-              let nearest = 0;
-              let distance = Number.POSITIVE_INFINITY;
-              cards.forEach((card, index) => {
-                const rect = card.getBoundingClientRect();
-                const offset = Math.abs(rect.top + rect.height / 2 - middle);
-                if (offset < distance) {
-                  distance = offset;
-                  nearest = index;
-                }
-              });
-              show(nearest);
+          cards.forEach((card, index) => {
+            gsap.set(card, {
+              opacity: index === 0 ? 1 : 0.45,
+              borderColor:
+                index === 0
+                  ? "rgba(234, 179, 8, 0.45)"
+                  : "rgba(255, 255, 255, 0.1)",
+              backgroundColor:
+                index === 0
+                  ? "rgba(255, 255, 255, 0.08)"
+                  : "rgba(255, 255, 255, 0.05)",
+            });
+          });
+
+          const timeline = gsap.timeline({
+            scrollTrigger: {
+              trigger: section,
+              start: "top top",
+              end: () => `+=${window.innerHeight * (screens.length - 1)}`,
+              pin: true,
+              scrub: 0.6,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
             },
           });
 
-          return () => {
-            trigger.kill();
-          };
+          screens.forEach((screen, index) => {
+            if (index === 0) return;
+            const prevScreen = screens[index - 1];
+            const prevCard = cards[index - 1];
+            const nextCard = cards[index];
+            const stepStart = index - 1;
+
+            timeline
+              .to(
+                prevScreen,
+                {
+                  scale: 0.94,
+                  opacity: 0.55,
+                  duration: 1,
+                  ease: "power1.inOut",
+                },
+                stepStart
+              )
+              .to(
+                screen,
+                {
+                  yPercent: 0,
+                  duration: 1,
+                  ease: "power1.inOut",
+                },
+                stepStart
+              );
+
+            if (prevCard) {
+              timeline.to(
+                prevCard,
+                {
+                  opacity: 0.45,
+                  borderColor: "rgba(255, 255, 255, 0.1)",
+                  backgroundColor: "rgba(255, 255, 255, 0.05)",
+                  duration: 0.6,
+                  ease: "power1.inOut",
+                },
+                stepStart + 0.15
+              );
+            }
+
+            if (nextCard) {
+              timeline.to(
+                nextCard,
+                {
+                  opacity: 1,
+                  borderColor: "rgba(234, 179, 8, 0.45)",
+                  backgroundColor: "rgba(255, 255, 255, 0.08)",
+                  duration: 0.6,
+                  ease: "power1.inOut",
+                },
+                stepStart + 0.15
+              );
+            }
+          });
         }
       );
       return () => media.revert();
@@ -139,7 +190,7 @@ export function DoorMoment() {
 
   return (
     <section ref={sectionRef} className="bg-navy text-white">
-      <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-12 lg:items-start lg:gap-16 lg:px-8 lg:py-28">
+      <div className="mx-auto grid w-full max-w-6xl gap-12 px-5 py-20 lg:grid-cols-12 lg:items-center lg:gap-16 lg:px-8 lg:py-24">
         <div className="lg:col-span-7">
           <p className="text-sm font-semibold tracking-widest text-gold uppercase">
             At the door
@@ -175,8 +226,8 @@ export function DoorMoment() {
           </ol>
         </div>
 
-        <div ref={columnRef} className="lg:col-span-5">
-          <div ref={frameRef} className="mx-auto w-full">
+        <div className="lg:col-span-5">
+          <div className="mx-auto w-full">
             <div ref={stackRef} className="flex flex-col gap-4">
               {STATES.map((state) => {
                 const Icon = state.icon;
