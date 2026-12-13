@@ -10,6 +10,20 @@ type AuthResult =
   | { session: Session; response?: never }
   | { session?: never; response: NextResponse };
 
+export async function requireSession(req: Request): Promise<AuthResult> {
+  const session = await getSession(req);
+  if (!session) {
+    return {
+      response: NextResponse.json(
+        { error: "Authentication required", code: "UNAUTHORIZED" },
+        { status: 401 },
+      ),
+    };
+  }
+
+  return { session };
+}
+
 export async function requireAdmin(req: Request): Promise<AuthResult> {
   const session = await getSession(req);
   if (!session) {

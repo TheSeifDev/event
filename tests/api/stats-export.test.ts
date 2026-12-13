@@ -83,13 +83,36 @@ describe("GET /api/events/:id/stats", () => {
     expect(whereQueries.every((q) => q.sql.includes("org_id") && q.params.includes(ORG_A))).toBe(true);
   });
 
-  it("returns 400 invalid id, 401 no session, 403 oc role, 404 other org", async () => {
+  it("lets assigned oc staff read stats (200) but not an unassigned oc member (403)", async () => {
+    mockGetSession.mockResolvedValueOnce({ userId: USER_1, orgId: ORG_A, role: "oc" });
+    selectQueue.push([{ id: "st-1" }]);
+    selectQueue.push([
+      { eventId: EVENT_1, capacity: 100, registered: 2, inside: 1, outside: 1, cancelled: 0 },
+    ]);
+    const assigned = await statsRoute(
+      new Request(`http://localhost/api/events/${EVENT_1}/stats`),
+      ctx,
+    );
+    expect(assigned.status).toBe(200);
+    expect((await assigned.json()).stats.inside).toBe(1);
+
+    mockGetSession.mockResolvedValueOnce({ userId: USER_1, orgId: ORG_A, role: "oc" });
+    selectQueue.push([]);
+    const unassigned = await statsRoute(
+      new Request(`http://localhost/api/events/${EVENT_1}/stats`),
+      ctx,
+    );
+    expect(unassigned.status).toBe(403);
+  });
+
+  it("returns 400 invalid id, 401 no session, 403 other-org oc, 404 other org", async () => {
     expect((await statsRoute(new Request("http://localhost/api/events/bad/stats"), { params: Promise.resolve({ id: "bad" }) })).status).toBe(400);
 
     mockGetSession.mockResolvedValueOnce(null);
     expect((await statsRoute(new Request(`http://localhost/api/events/${EVENT_1}/stats`), ctx)).status).toBe(401);
 
     mockGetSession.mockResolvedValueOnce({ userId: USER_1, orgId: ORG_A, role: "oc" });
+    selectQueue.push([]);
     expect((await statsRoute(new Request(`http://localhost/api/events/${EVENT_1}/stats`), ctx)).status).toBe(403);
 
     mockGetSession.mockResolvedValueOnce({ userId: USER_1, orgId: ORG_B, role: "admin" });

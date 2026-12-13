@@ -5,7 +5,7 @@ import { CircleX, ShieldX } from "lucide-react";
 import { ScanConsole } from "@/components/scan/scan-console";
 import { getSession } from "@/server/auth/session";
 import { NotFoundError } from "@/server/services/errors";
-import { getEventDetail } from "@/server/services/events";
+import { getEventDetail, isEventStaff } from "@/server/services/events";
 
 const eventIdSchema = z.uuid();
 
@@ -37,6 +37,19 @@ async function ScanGate({ params }: { params: Promise<{ eventId: string }> }) {
   const session = await getSession();
   if (!session) {
     redirect("/login");
+  }
+
+  if (
+    session.role !== "admin" &&
+    !(await isEventStaff(session.orgId, eventId, session.userId))
+  ) {
+    return (
+      <ScanPageMessage
+        icon={<ShieldX className="mx-auto size-12 text-brand-red" aria-hidden />}
+        title="Not assigned to this event"
+        body="Your account is not on this event's organizing crew. Ask an administrator to assign you before scanning at the door."
+      />
+    );
   }
 
   let eventName: string;
