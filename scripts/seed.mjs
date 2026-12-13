@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
-import pg from "pg";
+import { Pool } from "@neondatabase/serverless";
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -24,13 +24,15 @@ async function hashPassword(password) {
   return `scrypt$${salt.toString("hex")}$${derived.toString("hex")}`;
 }
 
-const pool = new pg.Pool({
-  connectionString: databaseUrl,
-  max: 1,
-  ssl: { rejectUnauthorized: false },
-});
-
+// The WebSocket driver, not the HTTP one: BEGIN/COMMIT only works over a
+// session, and the seed must be all-or-nothing.
+const pool = new Pool({ connectionString: databaseUrl, max: 1 });
 const client = await pool.connect();
+
+const startsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+const endsAt = new Date(startsAt.getTime() + 4 * 60 * 60 * 1000);
+const eventSlug = `${orgSlug}-summit-${crypto.randomBytes(3).toString("hex")}`;
+
 try {
   await client.query("BEGIN");
 
@@ -43,6 +45,7 @@ try {
   );
 
   const passwordHash = await hashPassword(adminPassword);
+
   const { rows: [admin] } = await client.query(
     `insert into members (org_id, name, email, password_hash, role)
      values ($1, $2, $3, $4, 'admin')
@@ -61,10 +64,6 @@ try {
     [org.id, "Door Staff", `door@${orgSlug}.test`, passwordHash],
   );
 
-  const startsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-  const endsAt = new Date(startsAt.getTime() + 4 * 60 * 60 * 1000);
-  const eventSlug = `${orgSlug}-summit-${crypto.randomBytes(3).toString("hex")}`;
-
   const { rows: [event] } = await client.query(
     `insert into events
        (org_id, name, slug, description, location, starts_at, ends_at, capacity, registration_open)
@@ -82,7 +81,7 @@ try {
     ],
   );
 
-  const { rows: [assignment] } = await client.query(
+  const { rows: assignment } = await client.query(
     `insert into event_staff (org_id, event_id, member_id)
      values ($1, $2, $3)
      on conflict do nothing
@@ -98,12 +97,12 @@ try {
   console.log(`  admin login    ${admin.email} / ${adminPassword}`);
   console.log(`  door staff     ${staff.email} / ${adminPassword}`);
   console.log(`  event          ${event.name} -> ${event.id}`);
-  console.log(`  staff assigned ${assignment ? "yes" : "already assigned"}`);
+  console.log(`  staff assigned ${assignment.length > 0 ? "yes" : "already assigned"}`);
   console.log(`  register page  ${baseUrl}/e/${event.slug}`);
   console.log(`  scanner page   ${baseUrl}/scan/${event.id}`);
   console.log(`  dashboard      ${baseUrl}/dashboard\n`);
 } catch (error) {
-  await client.query("ROLLBACK");
+  await client.query("ROLLBACK").catch(() => {});
   console.error("Seed failed:", error.message);
   process.exitCode = 1;
 } finally {
