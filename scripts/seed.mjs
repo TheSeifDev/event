@@ -17,11 +17,12 @@ const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@demo.test")
   .toLowerCase();
 const adminPassword = process.env.SEED_ADMIN_PASSWORD || "ChangeMe123!";
 
-// Must stay byte-compatible with server/auth/passwords.ts
+// Must stay byte-compatible with server/auth/passwords.ts, which feeds scrypt
+// the hex string of the salt rather than the raw bytes.
 async function hashPassword(password) {
-  const salt = crypto.randomBytes(16);
+  const salt = crypto.randomBytes(16).toString("hex");
   const derived = await scrypt(password.normalize("NFKC"), salt, 64);
-  return `scrypt$${salt.toString("hex")}$${derived.toString("hex")}`;
+  return `scrypt$${salt}$${derived.toString("hex")}`;
 }
 
 // The WebSocket driver, not the HTTP one: BEGIN/COMMIT only works over a
@@ -31,7 +32,7 @@ const client = await pool.connect();
 
 const startsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
 const endsAt = new Date(startsAt.getTime() + 4 * 60 * 60 * 1000);
-const eventSlug = `${orgSlug}-summit-${crypto.randomBytes(3).toString("hex")}`;
+const eventSlug = `${orgSlug}-summit`;
 
 try {
   await client.query("BEGIN");
@@ -68,6 +69,14 @@ try {
     `insert into events
        (org_id, name, slug, description, location, starts_at, ends_at, capacity, registration_open)
      values ($1, $2, $3, $4, $5, $6, $7, $8, true)
+     on conflict (slug) do update set
+       name = excluded.name,
+       description = excluded.description,
+       location = excluded.location,
+       starts_at = excluded.starts_at,
+       ends_at = excluded.ends_at,
+       capacity = excluded.capacity,
+       registration_open = true
      returning id, slug, name`,
     [
       org.id,
