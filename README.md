@@ -223,6 +223,9 @@ Unique constraint · قيد فريد: `(event_id, email)` — one email per even
 **EN:** Only the Senior merges to `main`. No merge without a review — no exceptions.
 **AR:** الـ Senior بس هو اللي يدمج على `main`. مفيش merge من غير review — ولا استثناء.
 
+**EN — open items (Senior):** Postgres RLS policies (needs a `SET LOCAL app.org_id` refactor of every service), the Vercel deployment, and real SMTP credentials. Everything else in this README is implemented.
+**AR — حاجات لسه مفتوحة (الـ Senior):** سياسات RLS في Postgres (محتاجة إعادة هيكلة `SET LOCAL app.org_id` لكل الخدمات)، الـ deployment على Vercel، وبيانات SMTP حقيقية. غير كده كل اللي في الـ README متنفّذ.
+
 ---
 
 ## 10. Workflow · إيقاع العمل

@@ -19,6 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   title: "Tazkara — Event registration, QR tickets and door scanning",
   description: "Create an event, share a public registration link, email QR tickets and scan attendees in and out at the door with live stats and CSV export.",
 };
