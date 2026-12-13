@@ -17,6 +17,14 @@ interface LoginResponse {
 const fieldClass =
   "w-full rounded-xl border border-navy/15 px-4 py-3 text-navy outline-none focus:border-navy focus:ring-2 focus:ring-gold/30";
 
+/** Where the proxy sent us from, if it is a safe local path. */
+function nextPath(): string {
+  const raw = new URLSearchParams(window.location.search).get("next");
+  return raw && raw.startsWith("/") && !raw.startsWith("//")
+    ? raw
+    : "/dashboard";
+}
+
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -52,7 +60,7 @@ export function LoginForm() {
         throw new Error(data.error || "Sign in failed.");
       }
 
-      router.push("/dashboard");
+      router.push(nextPath());
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
