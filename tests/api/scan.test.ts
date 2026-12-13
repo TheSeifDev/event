@@ -7,6 +7,7 @@ const EVENT_1 = "44444444-4444-4444-8444-444444444444";
 const TICKET_1 = "55555555-5555-4555-8555-555555555555";
 const MEMBER_1 = "66666666-6666-4666-8666-666666666666";
 const TOKEN = "a".repeat(64);
+const TYPE_1 = "88888888-8888-4888-8888-888888888888";
 
 const dialect = new PgDialect();
 const selectQueue: unknown[][] = [];
@@ -276,6 +277,22 @@ describe("scanTicket", () => {
     expect(insertPayloads).toHaveLength(0);
   });
 
+  it("returns the ticket type name for the door overlay", async () => {
+    const typedTicket = { ...ticketRow(), ticketTypeId: TYPE_1 };
+    selectQueue.push([eventRow()], [typedTicket], [{ name: "VIP" }]);
+    updateQueue.push([{ ...typedTicket, status: "inside" }]);
+    insertQueue.push([checkInRow()]);
+
+    const result = await scanTicket(
+      ORG_A,
+      EVENT_1,
+      { direction: "in", token: TOKEN },
+      MEMBER_1,
+    );
+
+    expect(result.ticketTypeName).toBe("VIP");
+  });
+
   it("never trusts a ticket row from another organization", async () => {
     selectQueue.push([eventRow()], [ticketRow("outside", ORG_B)]);
     updateQueue.push([ticketRow("inside", ORG_B)]);
@@ -338,6 +355,7 @@ describe("POST /api/events/:id/scan", () => {
         email: "sara@example.com",
         // The status after the scan, which is what the door UI renders.
         status: "inside",
+        ticketTypeName: null,
       },
       event: { id: EVENT_1, name: "Demo Summit", slug: "demo-summit" },
       checkIn: {

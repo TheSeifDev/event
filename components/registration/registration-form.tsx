@@ -11,13 +11,32 @@ interface RegisterResponse {
   ticket?: { id: string; token: string; status: string };
 }
 
+export interface PublicTicketType {
+  id: string;
+  name: string;
+  quota: number;
+  sold: number;
+  remaining: number;
+  soldOut: boolean;
+}
+
 const fieldClass =
   "w-full rounded-xl border border-navy/15 px-4 py-3 text-navy outline-none focus:border-navy focus:ring-2 focus:ring-gold/30";
 
-export function RegistrationForm({ slug }: { slug: string }) {
+export function RegistrationForm({
+  slug,
+  ticketTypes = [],
+}: {
+  slug: string;
+  ticketTypes?: PublicTicketType[];
+}) {
+  const availableTypes = ticketTypes.filter((type) => !type.soldOut);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [ticketTypeId, setTicketTypeId] = useState(
+    () => availableTypes[0]?.id ?? "",
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<RegisterResponse | null>(null);
@@ -31,7 +50,12 @@ export function RegistrationForm({ slug }: { slug: string }) {
       const response = await fetch(`/api/e/${slug}/register`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, email, phone }),
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          ...(ticketTypeId ? { ticketTypeId } : {}),
+        }),
       });
 
       const data: RegisterResponse = await response.json();
@@ -78,8 +102,56 @@ export function RegistrationForm({ slug }: { slug: string }) {
     );
   }
 
+  if (ticketTypes.length > 0 && availableTypes.length === 0) {
+    return (
+      <div className="py-6 text-center">
+        <h2 className="text-2xl font-bold text-navy">All ticket types are sold out</h2>
+        <p className="mt-3 text-sm text-navy/70">
+          Every ticket type for this event has reached its quota.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {ticketTypes.length > 0 ? (
+        <fieldset>
+          <legend className="mb-2 block text-sm font-semibold text-navy">
+            Ticket Type
+          </legend>
+          <div className="space-y-2">
+            {ticketTypes.map((type) => (
+              <label
+                key={type.id}
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${
+                  ticketTypeId === type.id
+                    ? "border-navy bg-paper"
+                    : "border-navy/15 bg-white"
+                } ${type.soldOut ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="ticketTypeId"
+                  value={type.id}
+                  checked={ticketTypeId === type.id}
+                  onChange={() => setTicketTypeId(type.id)}
+                  disabled={type.soldOut}
+                  required
+                  className="mt-0.5 h-4 w-4 accent-navy"
+                />
+                <span className="flex-1">
+                  <span className="block font-semibold text-navy">{type.name}</span>
+                  <span className="block text-xs text-navy/60">
+                    {type.soldOut ? "Sold out" : `${type.remaining} left`}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
       <div>
         <label
           htmlFor="name"

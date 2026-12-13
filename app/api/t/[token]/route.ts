@@ -18,7 +18,7 @@ export async function GET(
   }
 
   try {
-    const { ticket, event } = await getTicketByToken(check.data);
+    const { ticket, event, ticketTypeName } = await getTicketByToken(check.data);
 
     return NextResponse.json({
       ticket: {
@@ -27,6 +27,7 @@ export async function GET(
         email: ticket.email,
         phone: ticket.phone,
         status: ticket.status,
+        ticketTypeName,
         createdAt: ticket.createdAt,
       },
       event: {

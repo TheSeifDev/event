@@ -152,6 +152,7 @@ export function EventAttendeesPanel({ eventId }: { eventId: string }) {
                 <thead className="bg-[#F7F7FB] text-xs uppercase text-slate-600">
                   <tr>
                     <th className="px-3 py-2.5">الاسم</th>
+                    <th className="px-3 py-2.5">نوع التذكرة</th>
                     <th className="px-3 py-2.5">البريد الإلكتروني</th>
                     <th className="px-3 py-2.5">الهاتف</th>
                     <th className="px-3 py-2.5">الحالة</th>
@@ -165,6 +166,9 @@ export function EventAttendeesPanel({ eventId }: { eventId: string }) {
                       <tr key={attendee.id}>
                         <td className="px-3 py-2.5 font-medium text-[#14163A]">
                           {attendee.attendeeName}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">
+                          {attendee.ticketTypeName ?? "—"}
                         </td>
                         <td className="px-3 py-2.5 text-slate-600">{attendee.email}</td>
                         <td className="px-3 py-2.5 font-mono text-xs text-slate-600">

@@ -3,11 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ORG_A = "11111111-1111-4111-8111-111111111111";
 const EVENT_1 = "44444444-4444-4444-8444-444444444444";
+const TYPE_1 = "88888888-8888-4888-8888-888888888888";
+const TYPE_2 = "99999999-9999-4999-8999-999999999999";
 
 const dialect = new PgDialect();
 const selectQueue: unknown[][] = [];
 const insertQueue: unknown[][] = [];
 const insertPayloads: Array<Record<string, unknown>> = [];
+const updateQueue: unknown[][] = [];
+const updatePayloads: Array<Record<string, unknown>> = [];
 const whereQueries: Array<{ sql: string; params: unknown[] }> = [];
 const lockStrengths: string[] = [];
 
@@ -30,6 +34,7 @@ function makeExecutor() {
                 }),
               }),
             ),
+            orderBy: vi.fn(async () => rows),
           });
         }),
       })),
@@ -39,6 +44,18 @@ function makeExecutor() {
         insertPayloads.push(vals);
         const rows = insertQueue.shift() ?? [];
         return { returning: vi.fn(async () => rows) };
+      }),
+    })),
+    update: vi.fn(() => ({
+      set: vi.fn((vals: Record<string, unknown>) => {
+        updatePayloads.push(vals);
+        return {
+          where: vi.fn((cond: unknown) => {
+            if (cond) whereQueries.push(dialect.sqlToQuery(cond as never));
+            const rows = updateQueue.shift() ?? [];
+            return { returning: vi.fn(async () => rows) };
+          }),
+        };
       }),
     })),
     transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) => cb(exec)),
@@ -70,10 +87,12 @@ vi.mock("@/server/services/rate-limit", () => ({
   consumeRateLimit: mockConsumeRateLimit,
 }));
 
-const { registerAttendee, getTicketByToken } = await import(
+const { registerAttendee, getPublicEventBySlug, getTicketByToken } = await import(
   "@/server/services/registration"
 );
-const { ConflictError, NotFoundError } = await import("@/server/services/errors");
+const { ConflictError, NotFoundError, ValidationError } = await import(
+  "@/server/services/errors"
+);
 const registerRouteModule = await import("@/app/api/e/[slug]/register/route");
 const ticketRouteModule = await import("@/app/api/t/[token]/route");
 
@@ -121,6 +140,17 @@ const attendee = {
   phone: "01000000000",
 };
 
+const typeRow = (overrides: Record<string, unknown> = {}) => ({
+  id: TYPE_1,
+  orgId: ORG_A,
+  eventId: EVENT_1,
+  name: "VIP",
+  quota: 40,
+  sold: 0,
+  createdAt: new Date(),
+  ...overrides,
+});
+
 const jsonRequest = (url: string, body?: unknown) =>
   new Request(url, {
     method: body === undefined ? "GET" : "POST",
@@ -132,6 +162,8 @@ beforeEach(() => {
   selectQueue.length = 0;
   insertQueue.length = 0;
   insertPayloads.length = 0;
+  updateQueue.length = 0;
+  updatePayloads.length = 0;
   whereQueries.length = 0;
   lockStrengths.length = 0;
   mockSendTicketEmail.mockReset();
@@ -215,6 +247,91 @@ describe("registerAttendee", () => {
     await expect(
       registerAttendee("missing-event", attendee),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("rejects a ticket type that does not belong to the event", async () => {
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
+
+    await expect(
+      registerAttendee("cairo-summit-abc123", {
+        ...attendee,
+        ticketTypeId: TYPE_1,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("rejects a sold-out ticket type before inserting", async () => {
+    selectQueue.push(
+      [eventRow()],
+      [],
+      [eventRow()],
+      [{ total: 0 }],
+      [typeRow({ sold: 40 })],
+    );
+
+    await expect(
+      registerAttendee("cairo-summit-abc123", {
+        ...attendee,
+        ticketTypeId: TYPE_1,
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(updatePayloads).toHaveLength(0);
+    expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("stamps the ticket type and increments sold inside the savepoint", async () => {
+    selectQueue.push(
+      [eventRow()],
+      [],
+      [eventRow()],
+      [{ total: 0 }],
+      [typeRow()],
+    );
+    updateQueue.push([typeRow({ sold: 1 })]);
+    insertQueue.push([ticketRow({ ticketTypeId: TYPE_1 })]);
+
+    await registerAttendee("cairo-summit-abc123", {
+      ...attendee,
+      ticketTypeId: TYPE_1,
+    });
+
+    expect(insertPayloads[0]).toMatchObject({ ticketTypeId: TYPE_1 });
+    expect(updatePayloads[0]).toHaveProperty("sold");
+    const claimQuery = whereQueries.find((q) =>
+      q.sql.includes('"sold" < "ticket_types"."quota"'),
+    );
+    expect(claimQuery?.params).toEqual(
+      expect.arrayContaining([TYPE_1, ORG_A]),
+    );
+    expect(lockStrengths).toEqual(["update", "update"]);
+  });
+});
+
+describe("getPublicEventBySlug", () => {
+  it("returns each ticket type with its remaining seats", async () => {
+    selectQueue.push(
+      [eventRow()],
+      [{ total: 3 }],
+      [
+        { id: TYPE_1, name: "VIP", quota: 40, sold: 39 },
+        { id: TYPE_2, name: "Regular", quota: 60, sold: 60 },
+      ],
+    );
+
+    const result = await getPublicEventBySlug("cairo-summit-abc123");
+
+    expect(result.ticketTypes).toEqual([
+      { id: TYPE_1, name: "VIP", quota: 40, sold: 39, remaining: 1, soldOut: false },
+      {
+        id: TYPE_2,
+        name: "Regular",
+        quota: 60,
+        sold: 60,
+        remaining: 0,
+        soldOut: true,
+      },
+    ]);
   });
 });
 

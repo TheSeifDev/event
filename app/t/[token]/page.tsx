@@ -37,7 +37,7 @@ async function TicketView({ params }: { params: Promise<{ token: string }> }) {
     return <TicketUnavailable reason="We could not find this ticket." />;
   }
 
-  const { ticket, event } = found;
+  const { ticket, event, ticketTypeName } = found;
   const startsAt = event.startsAt.toLocaleString("en-GB", {
     dateStyle: "full",
     timeStyle: "short",
@@ -51,6 +51,7 @@ async function TicketView({ params }: { params: Promise<{ token: string }> }) {
       email={ticket.email}
       phone={ticket.phone ?? ""}
       eventName={event.name}
+      ticketTypeName={ticketTypeName}
       startsAt={startsAt}
       location={event.location ?? ""}
     />

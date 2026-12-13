@@ -22,18 +22,17 @@ function makeChain(rows: unknown[]) {
 const mockDb = {
   select: vi.fn(() => {
     const chainObj = {
-      from: vi.fn(() => ({
-        innerJoin: vi.fn(() => ({
-          where: vi.fn((cond) => {
-            if (cond) whereQueries.push(dialect.sqlToQuery(cond));
-            return makeChain(selectQueue.shift() ?? []);
-          }),
-        })),
-        where: vi.fn((cond) => {
+      from: vi.fn(() => {
+        const where = vi.fn((cond) => {
           if (cond) whereQueries.push(dialect.sqlToQuery(cond));
           return makeChain(selectQueue.shift() ?? []);
-        }),
-      })),
+        });
+        return {
+          innerJoin: vi.fn(() => ({ where })),
+          leftJoin: vi.fn(() => ({ where })),
+          where,
+        };
+      }),
     };
     return chainObj;
   }),

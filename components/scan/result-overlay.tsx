@@ -50,6 +50,11 @@ export function ResultOverlay({ result, onDismiss }: ResultOverlayProps) {
           <p className="max-w-md text-3xl font-bold break-words">
             {result.attendeeName}
           </p>
+          {result.ticketTypeName ? (
+            <p className="rounded-full bg-white/20 px-4 py-1 text-lg font-bold">
+              {result.ticketTypeName}
+            </p>
+          ) : null}
           <p className="text-xl font-semibold tracking-widest uppercase opacity-80">
             Now: {result.status}
           </p>

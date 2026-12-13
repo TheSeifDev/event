@@ -28,7 +28,7 @@ async function EventOverview({ params }: { params: Promise<{ slug: string }> }) 
     throw error;
   });
 
-  const { event, remaining, isFull, isOpen } = availability;
+  const { event, remaining, isFull, isOpen, ticketTypes } = availability;
   const startsAt = event.startsAt.toLocaleString("en-GB", {
     dateStyle: "full",
     timeStyle: "short",
@@ -58,7 +58,7 @@ async function EventOverview({ params }: { params: Promise<{ slug: string }> }) 
             <p className="mb-5 text-sm font-medium text-navy/70">
               {remaining} {remaining === 1 ? "seat" : "seats"} left
             </p>
-            <RegistrationForm slug={event.slug} />
+            <RegistrationForm slug={event.slug} ticketTypes={ticketTypes} />
           </>
         ) : (
           <div className="py-6 text-center">

@@ -27,6 +27,7 @@ export interface AttendeeRecord {
   id: string;
   eventId: string;
   ticketTypeId: string | null;
+  ticketTypeName: string | null;
   attendeeName: string;
   email: string;
   phone: string | null;

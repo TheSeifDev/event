@@ -17,6 +17,7 @@ interface TicketCardProps {
   email: string;
   phone: string;
   eventName: string;
+  ticketTypeName: string | null;
   startsAt: string;
   location: string;
 }
@@ -28,6 +29,7 @@ export function TicketCard({
   email,
   phone,
   eventName,
+  ticketTypeName,
   startsAt,
   location,
 }: TicketCardProps) {
@@ -105,6 +107,11 @@ export function TicketCard({
             {startsAt}
             {location ? ` · ${location}` : ""}
           </p>
+          {ticketTypeName ? (
+            <span className="mt-3 inline-block rounded-full bg-gold/20 px-3 py-1 text-sm font-semibold text-gold">
+              {ticketTypeName}
+            </span>
+          ) : null}
         </div>
 
         <div className="space-y-5 p-6 sm:p-8">

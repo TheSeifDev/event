@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { checkIns, db, events, tickets } from "@/server/db";
+import { checkIns, db, events, tickets, ticketTypes } from "@/server/db";
 import type { ScanInput } from "@/lib/validators/scan";
 import { ConflictError, NotFoundError } from "./errors";
 
@@ -97,6 +97,27 @@ export async function scanTicket(
       })
       .returning();
 
-    return { ticket: updated, event, direction: input.direction, checkIn };
+    let ticketTypeName: string | null = null;
+    if (updated.ticketTypeId) {
+      const [type] = await tx
+        .select({ name: ticketTypes.name })
+        .from(ticketTypes)
+        .where(
+          and(
+            eq(ticketTypes.id, updated.ticketTypeId),
+            eq(ticketTypes.orgId, orgId),
+          ),
+        )
+        .limit(1);
+      ticketTypeName = type?.name ?? null;
+    }
+
+    return {
+      ticket: updated,
+      event,
+      direction: input.direction,
+      checkIn,
+      ticketTypeName,
+    };
   });
 }

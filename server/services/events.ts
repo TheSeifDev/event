@@ -384,6 +384,7 @@ export async function listAttendees(
       id: tickets.id,
       eventId: tickets.eventId,
       ticketTypeId: tickets.ticketTypeId,
+      ticketTypeName: ticketTypes.name,
       attendeeName: tickets.attendeeName,
       email: tickets.email,
       phone: tickets.phone,
@@ -391,6 +392,10 @@ export async function listAttendees(
       createdAt: tickets.createdAt,
     })
     .from(tickets)
+    .leftJoin(
+      ticketTypes,
+      and(eq(tickets.ticketTypeId, ticketTypes.id), eq(ticketTypes.orgId, orgId)),
+    )
     .where(whereClause)
     .orderBy(desc(tickets.createdAt))
     .limit(query.limit)
