@@ -35,6 +35,10 @@ function makeExecutor() {
               }),
             ),
             orderBy: vi.fn(async () => rows),
+            for: vi.fn((strength: string) => {
+              lockStrengths.push(strength);
+              return Promise.resolve(rows);
+            }),
           });
         }),
       })),
@@ -178,16 +182,17 @@ beforeEach(() => {
 
 describe("registerAttendee", () => {
   it("locks the event row before counting seats so capacity cannot oversell", async () => {
-    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }]);
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
     insertQueue.push([ticketRow()]);
 
     await registerAttendee("cairo-summit-abc123", attendee);
 
-    expect(lockStrengths).toEqual(["update"]);
+    // Event row first, then the event's ticket types.
+    expect(lockStrengths).toEqual(["update", "update"]);
   });
 
   it("stamps org_id from the event and creates an outside ticket with an opaque token", async () => {
-    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }]);
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
     insertQueue.push([ticketRow()]);
 
     await registerAttendee("cairo-summit-abc123", attendee);
@@ -231,7 +236,7 @@ describe("registerAttendee", () => {
   });
 
   it("ignores cancelled tickets when counting seats", async () => {
-    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }]);
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
     insertQueue.push([ticketRow()]);
 
     await registerAttendee("cairo-summit-abc123", attendee);
@@ -250,15 +255,37 @@ describe("registerAttendee", () => {
   });
 
   it("rejects a ticket type that does not belong to the event", async () => {
-    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], [typeRow()]);
 
     await expect(
       registerAttendee("cairo-summit-abc123", {
         ...attendee,
-        ticketTypeId: TYPE_1,
+        ticketTypeId: TYPE_2,
       }),
     ).rejects.toBeInstanceOf(ValidationError);
     expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("requires a ticket type when the event has ticket types", async () => {
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], [typeRow()]);
+
+    await expect(
+      registerAttendee("cairo-summit-abc123", attendee),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(insertPayloads).toHaveLength(0);
+  });
+
+  it("ignores a ticketTypeId when the event has no ticket types", async () => {
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
+    insertQueue.push([ticketRow()]);
+
+    await registerAttendee("cairo-summit-abc123", {
+      ...attendee,
+      ticketTypeId: TYPE_1,
+    });
+
+    expect(insertPayloads[0]).toMatchObject({ ticketTypeId: null });
+    expect(updatePayloads).toHaveLength(0);
   });
 
   it("rejects a sold-out ticket type before inserting", async () => {
@@ -305,6 +332,19 @@ describe("registerAttendee", () => {
       expect.arrayContaining([TYPE_1, ORG_A]),
     );
     expect(lockStrengths).toEqual(["update", "update"]);
+  });
+
+  it("does not increment sold when the email is already registered", async () => {
+    selectQueue.push([eventRow()], [ticketRow()]);
+
+    const result = await registerAttendee("cairo-summit-abc123", {
+      ...attendee,
+      ticketTypeId: TYPE_1,
+    });
+
+    expect(result.alreadyRegistered).toBe(true);
+    expect(updatePayloads).toHaveLength(0);
+    expect(insertPayloads).toHaveLength(0);
   });
 });
 
@@ -357,7 +397,7 @@ describe("getTicketByToken", () => {
 
 describe("POST /api/e/:slug/register", () => {
   it("creates the registration and emails the ticket link", async () => {
-    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }]);
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
     insertQueue.push([ticketRow()]);
     mockSendTicketEmail.mockResolvedValue({ messageId: "1" });
 
@@ -376,7 +416,7 @@ describe("POST /api/e/:slug/register", () => {
   });
 
   it("still succeeds when the ticket email fails", async () => {
-    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }]);
+    selectQueue.push([eventRow()], [], [eventRow()], [{ total: 0 }], []);
     insertQueue.push([ticketRow()]);
     mockSendTicketEmail.mockRejectedValue(new Error("SMTP down"));
 

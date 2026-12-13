@@ -136,22 +136,26 @@ export async function registerAttendee(slug: string, input: RegisterAttendeeInpu
       throw new ConflictError("This event is fully booked");
     }
 
-    if (input.ticketTypeId) {
-      // Locking the type row serializes two registrations racing for the last
-      // seat of the same type.
-      const [type] = await tx
-        .select()
-        .from(ticketTypes)
-        .where(
-          and(
-            eq(ticketTypes.id, input.ticketTypeId),
-            eq(ticketTypes.eventId, lockedEvent.id),
-            eq(ticketTypes.orgId, lockedEvent.orgId),
-          ),
-        )
-        .limit(1)
-        .for("update");
+    // Lock the event's type rows once. This both proves the event's ticket
+    // types and serializes registrations racing for the last seat of a type.
+    const types = await tx
+      .select()
+      .from(ticketTypes)
+      .where(
+        and(
+          eq(ticketTypes.orgId, lockedEvent.orgId),
+          eq(ticketTypes.eventId, lockedEvent.id),
+        ),
+      )
+      .for("update");
 
+    let selectedTypeId: string | null = null;
+    if (types.length > 0) {
+      if (!input.ticketTypeId) {
+        throw new ValidationError("Please select a ticket type");
+      }
+
+      const type = types.find((candidate) => candidate.id === input.ticketTypeId);
       if (!type) {
         throw new ValidationError("The selected ticket type is not available");
       }
@@ -159,6 +163,8 @@ export async function registerAttendee(slug: string, input: RegisterAttendeeInpu
       if (type.sold >= type.quota) {
         throw new ConflictError("This ticket type is sold out");
       }
+
+      selectedTypeId = type.id;
     }
 
     try {
@@ -166,13 +172,13 @@ export async function registerAttendee(slug: string, input: RegisterAttendeeInpu
       // increment, not the whole transaction, so the losing request can still
       // read the winner's ticket.
       const [ticket] = await tx.transaction(async (savepoint) => {
-        if (input.ticketTypeId) {
+        if (selectedTypeId) {
           const [claimed] = await savepoint
             .update(ticketTypes)
             .set({ sold: sql`${ticketTypes.sold} + 1` })
             .where(
               and(
-                eq(ticketTypes.id, input.ticketTypeId),
+                eq(ticketTypes.id, selectedTypeId),
                 eq(ticketTypes.orgId, lockedEvent.orgId),
                 sql`${ticketTypes.sold} < ${ticketTypes.quota}`,
               ),
@@ -189,7 +195,7 @@ export async function registerAttendee(slug: string, input: RegisterAttendeeInpu
           .values({
             orgId: lockedEvent.orgId,
             eventId: lockedEvent.id,
-            ticketTypeId: input.ticketTypeId ?? null,
+            ticketTypeId: selectedTypeId,
             attendeeName: input.name,
             email,
             phone: input.phone,
