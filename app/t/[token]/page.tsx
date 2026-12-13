@@ -1,9 +1,22 @@
 ﻿import { Suspense } from "react";
+import type { Metadata } from "next";
 import { TicketCard } from "@/components/ticket/ticket-card";
+import { PublicShell } from "@/components/public/public-shell";
 import { NotFoundError } from "@/server/services/errors";
 import { getTicketByToken } from "@/server/services/registration";
 
+export const metadata: Metadata = {
+  title: "Your ticket — Tazkara",
+  robots: { index: false, follow: false },
+};
+
 const TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "full",
+  timeStyle: "short",
+  timeZone: "Africa/Cairo",
+});
 
 export default function TicketPage({
   params,
@@ -11,13 +24,13 @@ export default function TicketPage({
   params: Promise<{ token: string }>;
 }) {
   return (
-    <main className="min-h-screen bg-paper px-4 py-12">
+    <PublicShell>
       <div className="mx-auto max-w-xl">
         <Suspense fallback={<TicketSkeleton />}>
           <TicketView params={params} />
         </Suspense>
       </div>
-    </main>
+    </PublicShell>
   );
 }
 
@@ -38,10 +51,6 @@ async function TicketView({ params }: { params: Promise<{ token: string }> }) {
   }
 
   const { ticket, event, ticketTypeName } = found;
-  const startsAt = event.startsAt.toLocaleString("en-GB", {
-    dateStyle: "full",
-    timeStyle: "short",
-  });
 
   return (
     <TicketCard
@@ -52,7 +61,7 @@ async function TicketView({ params }: { params: Promise<{ token: string }> }) {
       phone={ticket.phone ?? ""}
       eventName={event.name}
       ticketTypeName={ticketTypeName}
-      startsAt={startsAt}
+      startsAt={dateFormat.format(event.startsAt)}
       location={event.location ?? ""}
     />
   );
@@ -60,20 +69,22 @@ async function TicketView({ params }: { params: Promise<{ token: string }> }) {
 
 function TicketUnavailable({ reason }: { reason: string }) {
   return (
-    <div className="rounded-2xl border border-navy/10 bg-white p-8 text-center shadow-sm">
-      <h1 className="text-2xl font-bold text-navy">Ticket Not Found</h1>
+    <div className="rounded-3xl border border-navy/10 bg-white p-8 text-center shadow-sm">
+      <h1 className="text-2xl font-bold text-navy">Ticket not found</h1>
       <p className="mt-3 text-sm text-navy/70">{reason}</p>
+      <p className="mt-2 text-sm text-navy/50">
+        Check the link in your registration email, or contact the organiser.
+      </p>
     </div>
   );
 }
 
 function TicketSkeleton() {
   return (
-    <div className="animate-pulse rounded-2xl border border-navy/10 bg-white p-8">
-      <div className="h-20 rounded-xl bg-navy/10" />
-      <div className="mt-6 h-4 w-2/3 rounded bg-paper" />
-      <div className="mt-3 h-4 w-1/2 rounded bg-paper" />
-      <div className="mx-auto mt-8 h-56 w-56 rounded-lg bg-paper" />
+    <div className="animate-pulse">
+      <div className="mx-auto h-4 w-28 rounded bg-navy/10" />
+      <div className="mx-auto mt-4 h-9 w-2/3 rounded bg-navy/10" />
+      <div className="mt-8 h-96 rounded-3xl border border-navy/10 bg-white" />
     </div>
   );
 }
