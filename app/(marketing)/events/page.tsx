@@ -5,6 +5,9 @@ import { connection } from "next/server";
 import { ArrowRight, CalendarX2, MapPin } from "lucide-react";
 import { PageHeader } from "@/components/landing/page-header";
 import { CtaBand } from "@/components/landing/cta-band";
+import { StaggerGrid, TiltCard } from "@/components/motion/awwwards";
+import { Magnetic } from "@/components/motion/magnetic";
+import { Reveal } from "@/components/motion/reveal";
 import { listPublicUpcomingEvents } from "@/server/services/public-events";
 
 export const metadata: Metadata = {
@@ -30,47 +33,54 @@ function EventCard({
   event: Awaited<ReturnType<typeof listPublicUpcomingEvents>>[number];
 }) {
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-navy/10 bg-white p-6 shadow-sm">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold tracking-wide text-navy/50 uppercase">
-          {dateFormat.format(event.startsAt)}
-        </p>
-        <span
-          className={
-            event.registrationOpen
-              ? "rounded-full bg-brand-green/15 px-2.5 py-0.5 text-xs font-bold text-navy"
-              : "rounded-full bg-brand-red/10 px-2.5 py-0.5 text-xs font-bold text-brand-red"
-          }
-        >
-          {event.registrationOpen ? "Open" : "Closed"}
-        </span>
-      </div>
+    <div data-stagger-item className="h-full">
+      <TiltCard className="h-full rounded-2xl">
+        <article className="group flex h-full flex-col rounded-2xl border border-navy/10 bg-white p-6 shadow-sm transition-shadow duration-300 hover:border-navy/20 hover:shadow-xl hover:shadow-navy/10">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold tracking-wide text-navy/50 uppercase">
+              {dateFormat.format(event.startsAt)}
+            </p>
+            <span
+              className={
+                event.registrationOpen
+                  ? "rounded-full bg-brand-green/15 px-2.5 py-0.5 text-xs font-bold text-navy"
+                  : "rounded-full bg-brand-red/10 px-2.5 py-0.5 text-xs font-bold text-brand-red"
+              }
+            >
+              {event.registrationOpen ? "Open" : "Closed"}
+            </span>
+          </div>
 
-      <h2 className="mt-3 text-xl font-bold tracking-tight text-navy">
-        {event.name}
-      </h2>
+          <h2 className="mt-3 text-xl font-bold tracking-tight text-navy">
+            {event.name}
+          </h2>
 
-      {event.location ? (
-        <p className="mt-2 flex items-center gap-1.5 text-sm text-navy/60">
-          <MapPin className="h-4 w-4 shrink-0 text-brand-red" aria-hidden="true" />
-          {event.location}
-        </p>
-      ) : null}
+          {event.location ? (
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-navy/60">
+              <MapPin
+                className="h-4 w-4 shrink-0 text-brand-red"
+                aria-hidden="true"
+              />
+              {event.location}
+            </p>
+          ) : null}
 
-      {event.description ? (
-        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-navy/60">
-          {event.description}
-        </p>
-      ) : null}
+          {event.description ? (
+            <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-navy/60">
+              {event.description}
+            </p>
+          ) : null}
 
-      <Link
-        href={`/e/${event.slug}`}
-        className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand-red transition hover:text-brand-red/80"
-      >
-        {event.registrationOpen ? "Register" : "View event"}
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </Link>
-    </article>
+          <Link
+            href={`/e/${event.slug}`}
+            className="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-semibold text-brand-red transition group-hover:translate-x-1 hover:text-brand-red/80"
+          >
+            {event.registrationOpen ? "Register" : "View event"}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </article>
+      </TiltCard>
+    </div>
   );
 }
 
@@ -96,34 +106,44 @@ async function UpcomingEvents() {
 
   if (publicEvents.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-navy/20 bg-white px-6 py-16 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-navy/5 text-navy/40">
-          <CalendarX2 className="h-7 w-7" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 className="text-xl font-bold text-navy">No public events yet</h2>
-          <p className="mx-auto mt-2 max-w-md text-navy/60">
-            Organisers can choose to list their event on this page when they
-            create it. Check back soon — or add yours.
-          </p>
+      <Reveal>
+        <div className="relative flex flex-col items-center gap-4 overflow-hidden rounded-3xl border border-dashed border-navy/20 bg-white px-6 py-16 text-center shadow-sm">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
+          />
+          <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-navy text-gold shadow-lg shadow-navy/15">
+            <CalendarX2 className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <div className="relative">
+            <h2 className="text-xl font-bold text-navy">
+              No public events yet
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-navy/60">
+              Organisers can choose to list their event on this page when they
+              create it. Check back soon — or add yours.
+            </p>
+          </div>
+          <Magnetic>
+            <Link
+              href="/login"
+              className="relative mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gold px-6 font-semibold text-navy shadow-[0_0_25px_-5px_rgba(234,179,8,0.4)] transition hover:bg-gold/90"
+            >
+              Create your event
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </Magnetic>
         </div>
-        <Link
-          href="/login"
-          className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-gold px-5 font-semibold text-navy transition hover:bg-gold/90"
-        >
-          Create your event
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
+      </Reveal>
     );
   }
 
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <StaggerGrid className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {publicEvents.map((event) => (
         <EventCard key={event.id} event={event} />
       ))}
-    </div>
+    </StaggerGrid>
   );
 }
 
