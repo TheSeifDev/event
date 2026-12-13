@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import { Nav } from "@/components/landing/nav";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Features } from "@/components/landing/features";
 import { CtaBand } from "@/components/landing/cta-band";
-import { Footer } from "@/components/landing/footer";
-import { MotionProvider } from "@/components/motion/motion-provider";
-import { PageTransition } from "@/components/motion/page-transition";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -34,16 +30,11 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <MotionProvider>
-      <PageTransition />
-      <Nav />
-      <main className="flex-1">
-        <Hero />
-        <HowItWorks />
-        <Features />
-        <CtaBand />
-      </main>
-      <Footer />
-    </MotionProvider>
+    <>
+      <Hero />
+      <HowItWorks />
+      <Features />
+      <CtaBand />
+    </>
   );
 }
