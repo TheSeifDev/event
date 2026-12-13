@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Hero } from "@/components/landing/hero";
 import { CapabilitiesMarquee } from "@/components/landing/capabilities-marquee";
-import { Problem } from "@/components/landing/problem";
-import { HowItWorks } from "@/components/landing/how-it-works";
-import { Teasers } from "@/components/landing/teasers";
+import { DoorMoment } from "@/components/landing/door-moment";
+import { Facts } from "@/components/landing/facts";
+import { Hero } from "@/components/landing/hero";
 import { CtaBand } from "@/components/landing/cta-band";
+import { Journey } from "@/components/landing/journey";
+import { Problem } from "@/components/landing/problem";
+import { Teasers } from "@/components/landing/teasers";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
@@ -36,7 +38,9 @@ export default function Home() {
       <Hero />
       <CapabilitiesMarquee />
       <Problem />
-      <HowItWorks />
+      <Journey />
+      <Facts />
+      <DoorMoment />
       <Teasers />
       <CtaBand />
     </>
