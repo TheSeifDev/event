@@ -134,6 +134,11 @@
   html {
     @apply font-sans;
   }
+  :lang(ar),
+  :lang(ar) * {
+    font-family: var(--font-plex-arabic), var(--font-montserrat), system-ui,
+      sans-serif;
+  }
 }
 
 @keyframes motion-page-wipe {

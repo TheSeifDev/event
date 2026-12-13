@@ -20,7 +20,7 @@ async function RequireSession({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-paper text-navy">
+    <div lang="ar" dir="rtl" className="min-h-screen bg-paper text-navy">
       <header className="border-b border-white/10 bg-navy text-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-2 font-bold">
