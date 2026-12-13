@@ -1,16 +1,19 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, MessageSquare, Sparkles } from "lucide-react";
-import { StaggerGrid, TiltCard } from "@/components/motion/awwwards";
-import { Magnetic } from "@/components/motion/magnetic";
+import { useGSAP } from "@gsap/react";
+import { Check } from "lucide-react";
+import { gsap, registerMotion } from "@/lib/motion/register";
+
+type BillingCycle = "monthly" | "yearly";
 
 const PLANS = [
   {
     name: "Starter",
-    badge: "Free forever",
-    price: "$0",
-    period: "/ month",
+    monthlyPrice: "$0",
+    yearlyPrice: "$0",
+    period: "/month",
     description:
       "For solo organizers and community meetups getting their first door running.",
     features: [
@@ -22,155 +25,176 @@ const PLANS = [
     ],
     cta: "Start for free",
     href: "/login",
-    variant: "standard" as const,
+    featured: false,
   },
   {
     name: "Pro",
-    badge: "Most popular",
-    price: "$29",
-    period: "/ month",
+    badge: "MOST POPULAR",
+    monthlyPrice: "$29",
+    yearlyPrice: "$23",
+    period: "/month",
     description:
       "For active organizers running full-capacity events with teams at the door.",
     features: [
-      "Unlimited attendees & capacity enforcement",
-      "Multiple ticket types with separate quotas",
+      "Unlimited attendees & capacity",
+      "Multiple ticket types & quotas",
       "Unlimited door staff accounts",
       "Manual check-in by name or phone",
       "Live analytics & instant CSV export",
     ],
-    cta: "Get started with Pro",
+    cta: "Upgrade to Pro",
     href: "/login",
-    variant: "featured" as const,
+    featured: true,
   },
   {
     name: "Enterprise",
-    badge: "Custom offer",
-    price: "Let’s talk",
+    monthlyPrice: "Custom",
+    yearlyPrice: "Custom",
     period: "",
     description:
-      "Tailored for festivals, universities, and multi-gate venues. Contact us for a custom offer.",
+      "Tailored for festivals, universities, and multi-gate venues with custom needs.",
     features: [
       "Custom volume & multi-event pricing",
-      "Branded ticket emails & custom domain",
+      "Branded ticket emails & domain",
       "Dedicated onboarding & gate setup",
       "Priority event-day support",
       "Custom integrations & reporting",
     ],
-    cta: "Contact us for an offer",
+    cta: "Contact us",
     href: "/contact",
-    variant: "offer" as const,
+    featured: false,
   },
 ] as const;
 
 export function PricingPlans({ darkSurface = false }: { darkSurface?: boolean }) {
+  const [billing, setBilling] = useState<BillingCycle>("monthly");
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      registerMotion();
+      const media = gsap.matchMedia();
+
+      media.add("(prefers-reduced-motion: no-preference)", () => {
+        const root = rootRef.current;
+        if (!root) return;
+
+        const cards = root.querySelectorAll("[data-plan-card]");
+        const tween = gsap.from(cards, {
+          y: 28,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.1,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: {
+            trigger: root,
+            start: "top 85%",
+            once: true,
+          },
+        });
+
+        return () => tween.kill();
+      });
+
+      return () => media.revert();
+    },
+    { scope: rootRef }
+  );
+
   return (
-    <StaggerGrid className="grid gap-6 lg:grid-cols-3 lg:items-stretch">
-      {PLANS.map((plan) => {
-        const isFeatured = plan.variant === "featured";
-        const isOffer = plan.variant === "offer";
+    <div ref={rootRef} className="mx-auto max-w-5xl">
+      <div className="mb-10 flex justify-center">
+        <div
+          role="group"
+          aria-label="Billing cycle"
+          className={`inline-flex items-center rounded-full p-1 ${
+            darkSurface
+              ? "border border-white/15 bg-white/10"
+              : "bg-white shadow-sm ring-1 ring-navy/10"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setBilling("monthly")}
+            className={`rounded-full px-5 py-2 text-xs font-bold tracking-wider uppercase transition ${
+              billing === "monthly"
+                ? darkSurface
+                  ? "bg-gold text-navy shadow-sm"
+                  : "bg-navy text-white shadow-sm"
+                : darkSurface
+                  ? "text-white/70 hover:text-white"
+                  : "text-navy/55 hover:text-navy"
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            onClick={() => setBilling("yearly")}
+            className={`rounded-full px-5 py-2 text-xs font-bold tracking-wider uppercase transition ${
+              billing === "yearly"
+                ? darkSurface
+                  ? "bg-gold text-navy shadow-sm"
+                  : "bg-navy text-white shadow-sm"
+                : darkSurface
+                  ? "text-white/70 hover:text-white"
+                  : "text-navy/55 hover:text-navy"
+            }`}
+          >
+            Yearly
+          </button>
+        </div>
+      </div>
 
-        return (
-          <div key={plan.name} data-stagger-item className="h-full">
-            <TiltCard
-              maxTilt={4}
-              className="h-full rounded-3xl"
-              glowColor={
-                isFeatured
-                  ? "rgba(234, 179, 8, 0.28)"
-                  : "rgba(255, 255, 255, 0.14)"
-              }
-            >
+      <div className="relative grid gap-6 lg:grid-cols-3 lg:items-center lg:gap-0">
+        {PLANS.map((plan, index) => {
+          const price =
+            billing === "monthly" ? plan.monthlyPrice : plan.yearlyPrice;
+          const isFeatured = plan.featured;
+
+          if (isFeatured) {
+            return (
               <div
-                className={
-                  isFeatured
-                    ? "relative flex h-full flex-col overflow-hidden rounded-3xl border border-gold/50 bg-navy p-8 text-white shadow-[0_25px_70px_-15px_rgba(234,179,8,0.28)]"
-                    : darkSurface
-                      ? "relative flex h-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-white/[0.06] p-8 text-white backdrop-blur-md transition-colors hover:border-white/30"
-                      : "relative flex h-full flex-col overflow-hidden rounded-3xl border border-navy/10 bg-white p-8 text-navy shadow-xl shadow-navy/10"
-                }
+                key={plan.name}
+                data-plan-card
+                className={`relative z-10 flex flex-col rounded-3xl p-8 text-white sm:p-9 lg:-my-5 lg:py-11 ${
+                  darkSurface
+                    ? "border border-gold/45 bg-gradient-to-b from-[#23275e] to-navy shadow-[0_30px_80px_-15px_rgba(234,179,8,0.28)]"
+                    : "bg-navy shadow-[0_28px_70px_-15px_rgba(20,22,58,0.45)]"
+                }`}
               >
-                {isFeatured ? (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-gold/25 blur-3xl"
-                  />
-                ) : null}
-
-                <div className="relative flex items-center justify-between gap-3">
-                  <h3 className="text-lg font-bold tracking-tight">
-                    {plan.name}
-                  </h3>
-                  <span
-                    className={
-                      isFeatured
-                        ? "inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1 text-xs font-bold tracking-wide text-navy uppercase"
-                        : isOffer
-                          ? darkSurface
-                            ? "inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-gold/10 px-3 py-1 text-xs font-bold tracking-wide text-gold uppercase"
-                            : "inline-flex items-center gap-1.5 rounded-full bg-navy/5 px-3 py-1 text-xs font-bold tracking-wide text-navy uppercase"
-                          : darkSurface
-                            ? "rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/80"
-                            : "rounded-full bg-brand-green/15 px-3 py-1 text-xs font-bold text-brand-green"
-                    }
-                  >
-                    {isFeatured ? (
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
-                    ) : null}
-                    {isOffer ? (
-                      <MessageSquare className="h-3 w-3" aria-hidden="true" />
-                    ) : null}
+                <div className="flex justify-end">
+                  <span className="rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold tracking-widest text-gold uppercase">
                     {plan.badge}
                   </span>
                 </div>
 
-                <div className="relative mt-5 flex items-baseline gap-1.5">
-                  <span className="text-4xl font-black tracking-tight sm:text-5xl">
-                    {plan.price}
+                <div className="mt-4 flex items-baseline gap-1.5">
+                  <span className="text-4xl font-black tracking-tight sm:text-[2.75rem]">
+                    {price}
                   </span>
                   {plan.period ? (
-                    <span
-                      className={
-                        isFeatured || darkSurface
-                          ? "text-sm font-medium text-white/60"
-                          : "text-sm font-medium text-navy/50"
-                      }
-                    >
+                    <span className="text-sm font-medium text-white/65">
                       {plan.period}
                     </span>
                   ) : null}
                 </div>
 
-                <p
-                  className={
-                    isFeatured || darkSurface
-                      ? "relative mt-3 text-sm leading-relaxed text-white/70"
-                      : "relative mt-3 text-sm leading-relaxed text-navy/65"
-                  }
-                >
+                <h3 className="mt-4 text-2xl font-bold tracking-tight">
+                  {plan.name}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/75">
                   {plan.description}
                 </p>
 
-                <ul className="relative mt-7 flex flex-1 flex-col gap-3">
+                <ul className="mt-7 flex flex-1 flex-col gap-3.5">
                   {plan.features.map((feature) => (
                     <li
                       key={feature}
-                      className={
-                        isFeatured || darkSurface
-                          ? "flex items-start gap-2.5 text-sm text-white/85"
-                          : "flex items-start gap-2.5 text-sm text-navy/80"
-                      }
+                      className="flex items-center gap-3 text-sm font-medium text-white/90"
                     >
-                      <span
-                        className={
-                          isFeatured
-                            ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/20 text-gold"
-                            : isOffer && darkSurface
-                              ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold"
-                              : darkSurface
-                                ? "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-green/20 text-brand-green"
-                                : "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-green/15 text-brand-green"
-                        }
-                      >
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-white">
                         <Check
                           className="h-3 w-3"
                           strokeWidth={3}
@@ -182,32 +206,73 @@ export function PricingPlans({ darkSurface = false }: { darkSurface?: boolean })
                   ))}
                 </ul>
 
-                <div className="relative mt-8">
-                  <Magnetic>
-                    <Link
-                      href={plan.href}
-                      className={
-                        isFeatured
-                          ? "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gold px-6 font-semibold text-navy shadow-[0_0_30px_-5px_rgba(234,179,8,0.45)] transition hover:bg-gold/90"
-                          : isOffer
-                            ? darkSurface
-                              ? "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-gold/45 bg-gold/10 px-6 font-semibold text-gold transition hover:bg-gold hover:text-navy"
-                              : "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-navy/20 bg-paper px-6 font-semibold text-navy transition hover:border-navy hover:bg-navy hover:text-white"
-                            : darkSurface
-                              ? "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-white/25 px-6 font-semibold text-white transition hover:border-white/50 hover:bg-white/10"
-                              : "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-navy px-6 font-semibold text-white transition hover:bg-navy/90"
-                      }
-                    >
-                      {plan.cta}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </Magnetic>
-                </div>
+                <Link
+                  href={plan.href}
+                  className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-full bg-white px-6 text-sm font-bold text-navy shadow-md transition hover:bg-gold"
+                >
+                  {plan.cta}
+                </Link>
               </div>
-            </TiltCard>
-          </div>
-        );
-      })}
-    </StaggerGrid>
+            );
+          }
+
+          const sideRounding =
+            index === 0
+              ? "rounded-3xl lg:rounded-r-none"
+              : "rounded-3xl lg:rounded-l-none";
+
+          return (
+            <div
+              key={plan.name}
+              data-plan-card
+              className={`flex h-full flex-col bg-white p-8 text-navy shadow-[0_20px_50px_-15px_rgba(20,22,58,0.12)] sm:p-9 ${sideRounding}`}
+            >
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-4xl font-black tracking-tight text-navy sm:text-[2.75rem]">
+                  {price}
+                </span>
+                {plan.period ? (
+                  <span className="text-sm font-medium text-navy/45">
+                    {plan.period}
+                  </span>
+                ) : null}
+              </div>
+
+              <h3 className="mt-4 text-2xl font-bold tracking-tight text-navy">
+                {plan.name}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-navy/55">
+                {plan.description}
+              </p>
+
+              <ul className="mt-7 flex flex-1 flex-col gap-3.5">
+                {plan.features.map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-center gap-3 text-sm font-medium text-navy/70"
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-navy/8 text-navy/70">
+                      <Check
+                        className="h-3 w-3"
+                        strokeWidth={3}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    {feature}
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={plan.href}
+                className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-full bg-paper px-6 text-sm font-bold text-navy transition hover:bg-navy hover:text-white"
+              >
+                {plan.cta}
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
