@@ -20,7 +20,7 @@ export function ResultOverlay({ result, onDismiss }: ResultOverlayProps) {
 
   const theme =
     result.kind === "success"
-      ? "bg-brand-green text-white"
+      ? "bg-brand-green text-navy"
       : result.kind === "warning"
         ? "bg-gold text-navy"
         : "bg-brand-red text-white";
@@ -51,13 +51,11 @@ export function ResultOverlay({ result, onDismiss }: ResultOverlayProps) {
             {result.attendeeName}
           </p>
           {result.ticketTypeName ? (
-            <p className="rounded-full bg-white/20 px-4 py-1 text-lg font-bold">
+            <p className="rounded-full bg-white px-4 py-1 text-lg font-bold text-navy">
               {result.ticketTypeName}
             </p>
           ) : null}
-          <p className="text-xl font-semibold tracking-widest uppercase opacity-80">
-            Now: {result.status}
-          </p>
+          <p className="text-xl font-semibold tracking-widest uppercase">Now: {result.status}</p>
         </>
       ) : (
         <>
@@ -69,7 +67,14 @@ export function ResultOverlay({ result, onDismiss }: ResultOverlayProps) {
           </p>
         </>
       )}
-      <p className="text-sm font-medium opacity-70">Tap anywhere to dismiss</p>
+      <p
+        className={cn(
+          "text-sm font-medium",
+          result.kind === "success" ? "text-navy" : "text-inherit"
+        )}
+      >
+        Tap anywhere to dismiss
+      </p>
     </button>
   );
 }
