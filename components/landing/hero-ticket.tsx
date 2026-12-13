@@ -41,10 +41,11 @@ export function HeroTicket() {
     const el = ticketRef.current;
     if (!el || prefersReducedMotion()) return;
 
+    // Transform-only: an opacity entrance leaves the ticket invisible when
+    // GSAP's rAF ticker is paused (background tab, throttled main thread).
     const timeline = gsap
       .timeline()
       .from(el, {
-        opacity: 0,
         y: 48,
         rotate: -4,
         duration: 0.9,
