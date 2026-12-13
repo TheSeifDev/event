@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { CalendarPlus, Check, MailCheck, ScanLine, Share2 } from "lucide-react";
-import { gsap, registerMotion, ScrollTrigger } from "@/lib/motion/register";
+import { gsap, registerMotion } from "@/lib/motion/register";
 
 const ICONS = {
   calendar: CalendarPlus,
@@ -29,6 +29,7 @@ export interface PinnedStep {
 export function PinnedSteps({ steps }: { steps: PinnedStep[] }) {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLOListElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
 
   useGSAP(
     () => {
@@ -39,6 +40,7 @@ export function PinnedSteps({ steps }: { steps: PinnedStep[] }) {
         () => {
           const section = sectionRef.current;
           const track = trackRef.current;
+          const progress = progressRef.current;
           if (!section || !track) return;
 
           const previousHeight = section.style.height;
@@ -49,21 +51,30 @@ export function PinnedSteps({ steps }: { steps: PinnedStep[] }) {
           const distance = () =>
             Math.max(0, track.offsetTop + track.scrollHeight - section.clientHeight);
 
-          const tween = gsap.to(track, { y: () => -distance(), ease: "none" });
-          const trigger = ScrollTrigger.create({
-            trigger: section,
-            start: "top top",
-            end: () => `+=${distance()}`,
-            pin: true,
-            scrub: true,
-            animation: tween,
-            invalidateOnRefresh: true,
-            anticipatePin: 1,
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: section,
+              start: "top top",
+              end: () => `+=${distance()}`,
+              pin: true,
+              scrub: 0.5,
+              invalidateOnRefresh: true,
+              anticipatePin: 1,
+            },
           });
 
+          tl.to(track, { y: () => -distance(), ease: "none" }, 0);
+          if (progress) {
+            tl.fromTo(
+              progress,
+              { scaleX: 0 },
+              { scaleX: 1, ease: "none" },
+              0
+            );
+          }
+
           return () => {
-            trigger.kill();
-            tween.kill();
+            tl.kill();
             section.style.height = previousHeight;
             section.style.overflow = previousOverflow;
           };
@@ -80,9 +91,20 @@ export function PinnedSteps({ steps }: { steps: PinnedStep[] }) {
         <p className="text-sm font-semibold tracking-widest text-brand-red uppercase">
           The flow
         </p>
-        <h2 className="mt-3 text-3xl font-bold tracking-tight text-navy sm:text-4xl">
-          One event, four moves
-        </h2>
+        <div className="mt-3 flex items-end justify-between gap-6">
+          <h2 className="text-3xl font-bold tracking-tight text-navy sm:text-4xl">
+            One event, four moves
+          </h2>
+          <div
+            aria-hidden="true"
+            className="hidden h-1.5 w-40 overflow-hidden rounded-full bg-navy/10 lg:block"
+          >
+            <div
+              ref={progressRef}
+              className="h-full w-full origin-left scale-x-0 rounded-full bg-gold"
+            />
+          </div>
+        </div>
       </div>
 
       <ol
