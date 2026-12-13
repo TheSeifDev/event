@@ -18,15 +18,20 @@ const insertedPayloads: unknown[] = [];
 function makeExecutor() {
   const exec = {
     select: vi.fn(() => ({
-      from: vi.fn(() => ({
-        where: vi.fn((cond) => {
-          if (cond) whereQueries.push(dialect.sqlToQuery(cond));
-          const rows = selectQueue.shift() ?? [];
-          return Object.assign(Promise.resolve(rows), {
-            limit: vi.fn(async () => rows),
-          });
-        }),
-      })),
+      from: vi.fn(() => {
+        const chain = {
+          where: vi.fn((cond) => {
+            if (cond) whereQueries.push(dialect.sqlToQuery(cond));
+            const rows = selectQueue.shift() ?? [];
+            return Object.assign(Promise.resolve(rows), {
+              limit: vi.fn(async () => rows),
+              orderBy: vi.fn(async () => rows),
+            });
+          }),
+        } as Record<string, unknown> & { where: ReturnType<typeof vi.fn> };
+        chain.innerJoin = vi.fn(() => chain);
+        return chain;
+      }),
     })),
     insert: vi.fn(() => ({
       values: vi.fn((vals: unknown) => {
@@ -60,6 +65,7 @@ vi.mock("@/server/db", async () => {
 });
 
 const { POST: createEventRoute } = await import("@/app/api/events/route");
+const { GET: listEventsRoute } = await import("@/app/api/events/route");
 const { PATCH: updateEventRoute } = await import("@/app/api/events/[id]/route");
 const { POST: assignStaffRoute } = await import("@/app/api/events/[id]/staff/route");
 const { createTicketType } = await import("@/server/services/events");
@@ -92,6 +98,36 @@ beforeEach(() => {
   whereQueries.length = 0;
   insertedPayloads.length = 0;
   mockGetSession.mockResolvedValue({ userId: USER_1, orgId: ORG_A, role: "admin" });
+});
+
+describe("GET /api/events", () => {
+  it("returns the org event list with the caller role", async () => {
+    selectQueue.push([eventRow()]);
+    const res = await listEventsRoute(new Request("http://localhost/api/events"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.role).toBe("admin");
+    expect(body.events).toHaveLength(1);
+  });
+
+  it("returns only assigned events to an oc member", async () => {
+    mockGetSession.mockResolvedValueOnce({ userId: USER_1, orgId: ORG_A, role: "oc" });
+    selectQueue.push([eventRow()]);
+    const res = await listEventsRoute(new Request("http://localhost/api/events"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.role).toBe("oc");
+    expect(body.events).toHaveLength(1);
+    expect(
+      whereQueries.some((q) => q.params.includes(ORG_A) && q.params.includes(USER_1)),
+    ).toBe(true);
+  });
+
+  it("returns 401 without session", async () => {
+    mockGetSession.mockResolvedValueOnce(null);
+    const res = await listEventsRoute(new Request("http://localhost/api/events"));
+    expect(res.status).toBe(401);
+  });
 });
 
 describe("POST /api/events", () => {

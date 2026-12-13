@@ -10,6 +10,7 @@ import {
   Lock,
   MapPin,
   Plus,
+  QrCode,
   RefreshCw,
   Users,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import type { EventRecord } from "./types";
 
 export function EventsListClient() {
   const [events, setEvents] = useState<EventRecord[]>([]);
+  const [role, setRole] = useState<"admin" | "oc" | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -31,12 +33,14 @@ export function EventsListClient() {
         const body = (await res.json().catch(() => ({}))) as {
           error?: string;
           events?: EventRecord[];
+          role?: "admin" | "oc";
         };
         if (!res.ok) {
           setError(body.error ?? "تعذّر تحميل قائمة الفعاليات");
           return;
         }
         setEvents(body.events ?? []);
+        setRole(body.role ?? null);
         setError(null);
       } catch (err) {
         if ((err as { name?: string }).name !== "AbortError") {
@@ -65,17 +69,21 @@ export function EventsListClient() {
         <div>
           <h1 className="text-2xl font-bold text-[#14163A]">الفعاليات</h1>
           <p className="text-sm text-slate-600">
-            إدارة فعاليات المنظمة وفريق التنظيم ومتابعة المسجلين
+            {role === "admin"
+              ? "إدارة فعاليات المنظمة وفريق التنظيم ومتابعة المسجلين"
+              : "الفعاليات المسندة إليك لمسح التذاكر على الباب"}
           </p>
         </div>
 
-        <Link
-          href="/dashboard/events/new"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#14163A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f2357]"
-        >
-          <Plus className="h-4 w-4 text-[#E8B23A]" />
-          <span>إنشاء فعالية جديدة</span>
-        </Link>
+        {role === "admin" && (
+          <Link
+            href="/dashboard/events/new"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#14163A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1f2357]"
+          >
+            <Plus className="h-4 w-4 text-[#E8B23A]" />
+            <span>إنشاء فعالية جديدة</span>
+          </Link>
+        )}
       </div>
 
       {loading && (
@@ -106,19 +114,32 @@ export function EventsListClient() {
         <Card className="bg-white py-10 text-center">
           <CardContent className="flex flex-col items-center gap-3">
             <Calendar className="h-10 w-10 text-slate-400" />
-            <p className="text-base font-medium text-[#14163A]">
-              لا توجد فعاليات حتى الآن
-            </p>
-            <p className="text-sm text-slate-500">
-              ابدأ بإنشاء أول فعالية لإصدار التذاكر وإسناد فريق التنظيم.
-            </p>
-            <Link
-              href="/dashboard/events/new"
-              className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#14163A] px-5 py-2.5 text-sm font-semibold text-white"
-            >
-              <Plus className="h-4 w-4 text-[#E8B23A]" />
-              <span>إنشاء فعالية</span>
-            </Link>
+            {role === "admin" ? (
+              <>
+                <p className="text-base font-medium text-[#14163A]">
+                  لا توجد فعاليات حتى الآن
+                </p>
+                <p className="text-sm text-slate-500">
+                  ابدأ بإنشاء أول فعالية لإصدار التذاكر وإسناد فريق التنظيم.
+                </p>
+                <Link
+                  href="/dashboard/events/new"
+                  className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#14163A] px-5 py-2.5 text-sm font-semibold text-white"
+                >
+                  <Plus className="h-4 w-4 text-[#E8B23A]" />
+                  <span>إنشاء فعالية</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="text-base font-medium text-[#14163A]">
+                  لم يتم إسنادك لأي فعالية بعد
+                </p>
+                <p className="text-sm text-slate-500">
+                  اطلب من مسؤول المنظمة إسنادك لفعالية، وسيظهر رابط المسح هنا.
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
       )}
@@ -170,12 +191,22 @@ export function EventsListClient() {
                   )}
                 </div>
 
-                <Link
-                  href={`/dashboard/events/${event.id}`}
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-[#14163A]/20 bg-[#F7F7FB] px-4 py-2 text-sm font-semibold text-[#14163A] transition hover:bg-[#14163A] hover:text-white"
-                >
-                  إدارة الفعالية والحضور
-                </Link>
+                {role === "admin" ? (
+                  <Link
+                    href={`/dashboard/events/${event.id}`}
+                    className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-[#14163A]/20 bg-[#F7F7FB] px-4 py-2 text-sm font-semibold text-[#14163A] transition hover:bg-[#14163A] hover:text-white"
+                  >
+                    إدارة الفعالية والحضور
+                  </Link>
+                ) : (
+                  <Link
+                    href={`/scan/${event.id}`}
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#14163A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1f2357]"
+                  >
+                    <QrCode className="h-4 w-4 text-[#E8B23A]" />
+                    <span>فتح شاشة المسح</span>
+                  </Link>
+                )}
               </CardContent>
             </Card>
           ))}

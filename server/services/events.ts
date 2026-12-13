@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ilike, ne, or, sql } from "drizzle-orm";
 import {
   db,
   events,
@@ -300,6 +300,21 @@ export async function listEvents(orgId: string) {
     .select()
     .from(events)
     .where(eq(events.orgId, orgId))
+    .orderBy(desc(events.startsAt));
+}
+
+/** Lists only the events a door-staff member is assigned to inside `orgId`. */
+export async function listEventsForMember(orgId: string, memberId: string) {
+  return db
+    .select({ ...getTableColumns(events) })
+    .from(events)
+    .innerJoin(
+      eventStaff,
+      and(eq(eventStaff.eventId, events.id), eq(eventStaff.orgId, orgId)),
+    )
+    .where(
+      and(eq(events.orgId, orgId), eq(eventStaff.memberId, memberId)),
+    )
     .orderBy(desc(events.startsAt));
 }
 
