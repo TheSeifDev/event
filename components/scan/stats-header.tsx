@@ -23,8 +23,8 @@ export function StatsHeader({ eventId, eventName }: StatsHeaderProps) {
           signal: controller.signal,
         });
         if (!response.ok) return;
-        const body = (await response.json()) as EventStats;
-        setStats(body);
+        const body = (await response.json()) as { stats?: EventStats };
+        if (body.stats) setStats(body.stats);
       } catch {
         // Keep showing the last known numbers on transient network errors.
       }

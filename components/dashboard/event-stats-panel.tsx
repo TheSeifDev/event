@@ -74,8 +74,10 @@ export function EventStatsPanel({
 
     function startPolling() {
       stopPolling();
-      if (document.visibilityState === "hidden") return;
+      // Always read once, even in a background tab: the first numbers should
+      // be ready the moment the organizer looks at the page.
       void fetchStats();
+      if (document.visibilityState === "hidden") return;
       timerId = setInterval(() => {
         if (document.visibilityState === "visible") {
           void fetchStats();
